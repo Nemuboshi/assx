@@ -468,3 +468,47 @@ func TestDialogueParserIsUnique(t *testing.T) {
 		t.Fatalf("internal/ass dialogue parsers = %v, want [ParseConcreteDialogue]", found)
 	}
 }
+
+// TestCIFuzzTargetsCoverEveryFuzzFunction keeps the fuzz inventory and the CI
+// matrix in sync. A new target must appear in both the PR smoke job and the
+// nightly long job, and the workflow must run the full race suite.
+func TestCIFuzzTargetsCoverEveryFuzzFunction(t *testing.T) {
+	root := repoRoot(t)
+	ci := readFile(t, root, ".github/workflows/ci.yml")
+	pattern := regexp.MustCompile(`(?m)^func (Fuzz\w+)\(f \*testing\.F\)`)
+
+	var targets []string
+	for _, base := range []string{"internal", "cmd"} {
+		err := filepath.WalkDir(filepath.Join(root, base), func(path string, d os.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() || !strings.HasSuffix(d.Name(), "_test.go") {
+				return nil
+			}
+			data, readErr := os.ReadFile(path)
+			if readErr != nil {
+				return readErr
+			}
+			for _, match := range pattern.FindAllStringSubmatch(string(data), -1) {
+				targets = append(targets, match[1])
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	sort.Strings(targets)
+	if len(targets) == 0 {
+		t.Fatal("no fuzz targets found")
+	}
+	for _, target := range targets {
+		if got := strings.Count(ci, "name: "+target); got < 2 {
+			t.Errorf("fuzz target %s appears %d times in CI; want a PR and a nightly entry", target, got)
+		}
+	}
+	if !strings.Contains(ci, "go test -race ./...") {
+		t.Error("CI does not run go test -race ./...")
+	}
+}

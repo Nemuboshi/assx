@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:
+    # 02:00 Asia/Shanghai. Nightly fuzz runs the long form of the PR targets.
+    - cron: '0 18 * * *'
 
 permissions:
   contents: read
@@ -68,6 +71,19 @@ jobs:
         run: go test ./internal/ass ./internal/semantic ./internal/lint -run '^$' -bench 'Benchmark(ASSDocumentParse|ParseConcreteDialogueFixtures|EvaluateDialogue|AnalyzeDocumentFixtures|ParseAndAnalyzeDocumentFixtures|CompareDialogue)$' -benchtime=1x
       - name: Build
         run: go build -o dist/assx ./cmd/assx
+
+  race:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CGO_ENABLED: '1'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Race tests
+        run: go test -race ./... -count=1
 
   render-equivalence:
     runs-on: ubuntu-latest
@@ -149,3 +165,88 @@ jobs:
               fi
             fi
           done
+
+  fuzz-pr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - package: ./internal/ass
+            name: FuzzDecodeSource
+          - package: ./internal/ass
+            name: FuzzRecognizeParsed
+          - package: ./internal/ass
+            name: FuzzConcreteDialogueSourceCoverage
+          - package: ./internal/ass
+            name: FuzzConcreteDocumentLineCoverage
+          - package: ./internal/lsp
+            name: FuzzFrameReader
+          - package: ./internal/ass/renderer
+            name: FuzzProfileResolve
+          - package: ./internal/semantic
+            name: FuzzEvaluateResolved
+          - package: ./internal/edit
+            name: FuzzEditApply
+          - package: ./internal/lint
+            name: FuzzLintAnalyzeDocument
+          - package: ./internal/lint
+            name: FuzzProofBatchBuild
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Fuzz ${{ matrix.target.name }}
+        run: go test ${{ matrix.target.package }} -run '^$' -fuzz '^${{ matrix.target.name }}$' -fuzztime=30s -parallel=2
+      - name: Upload fuzz corpus
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-pr-${{ matrix.target.name }}
+          path: testdata/fuzz
+          if-no-files-found: ignore
+
+  fuzz-nightly:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - package: ./internal/ass
+            name: FuzzDecodeSource
+          - package: ./internal/ass
+            name: FuzzRecognizeParsed
+          - package: ./internal/ass
+            name: FuzzConcreteDialogueSourceCoverage
+          - package: ./internal/ass
+            name: FuzzConcreteDocumentLineCoverage
+          - package: ./internal/lsp
+            name: FuzzFrameReader
+          - package: ./internal/ass/renderer
+            name: FuzzProfileResolve
+          - package: ./internal/semantic
+            name: FuzzEvaluateResolved
+          - package: ./internal/edit
+            name: FuzzEditApply
+          - package: ./internal/lint
+            name: FuzzLintAnalyzeDocument
+          - package: ./internal/lint
+            name: FuzzProofBatchBuild
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Fuzz ${{ matrix.target.name }}
+        run: go test ${{ matrix.target.package }} -run '^$' -fuzz '^${{ matrix.target.name }}$' -fuzztime=10m -parallel=2
+      - name: Upload fuzz corpus
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-nightly-${{ matrix.target.name }}
+          path: testdata/fuzz
+          if-no-files-found: ignore
