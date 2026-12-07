@@ -34,6 +34,7 @@ interpretations, explanation, and available citations. Statuses are:
 | --- | --- |
 | `equivalent` | Verified observations agree for this dimension only. |
 | `divergent` | Independently interpreted, source-backed observations differ. |
+| `not-comparable` | The profiles read different source bytes for the record, so no per-tag comparison runs. |
 | `ignored-or-unsupported` | Both profiles ignore or do not support the construct; this does not prove useful rendering. |
 | `unresolved` | A missing model, inferred evidence, or malformed expression prevents a conclusion. |
 
@@ -87,12 +88,12 @@ Reset mechanism differences therefore remain unresolved; the font-size parser
 comparison requires exact fractional input.
 
 - `\fsvp6` selects traditional `\fs` with argument `vp6`, versus Mod's
-  extension `\fsvp` with argument `6`. Dispatch diverges; the extension's
-  inferred signature and unmodeled effects remain unresolved.
+  extension `\fsvp` with argument `6`. Dispatch diverges. The Mod extension has
+  a verified signature and modeled scalar state.
 - `\frs10` similarly selects traditional `\fr` versus Mod's `\frs`.
 - `\pos(1,2,3)` is source-verified rejected by traditional profiles and
-  accepted by the pinned Mod build. With a later `\pos(4,5)`, ownership and
-  known position state differ.
+  accepted by the pinned Mod build. With a later `\pos(4,5)`, ownership
+  diverges while tracked position state stays unresolved.
 - `\pos(1,,2)` discards the empty component in all three pinned parsers.
   Each consumes two arguments and can claim the position latch; a subsequent
   valid position has the same source-aligned first owner. The shared resolver

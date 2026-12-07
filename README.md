@@ -44,8 +44,6 @@ For reproducible performance benchmarks, profiling, and the pinned baseline, see
 
 ## Development
 
-Use ASD-STE100 for repository documentation. Keep technical names and evidence exact.
-
 Start from the folder that owns the subject:
 
 - [docs/usage/](docs/usage) states what a user sees.
@@ -77,9 +75,6 @@ golangci-lint config verify
 golangci-lint run
 ```
 
-Keep the version pins in `.pre-commit-config.yaml` and
-`.github/workflows/ci.yml` in sync when upgrading.
-
 ### Git hooks
 
 Install `prek` using your preferred method (for example, `uv tool install prek`), then install the hooks configured in `.pre-commit-config.yaml`:
@@ -95,5 +90,3 @@ prek install --prepare-hooks
 prek run golangci-lint-full --all-files
 prek run golangci-lint-config-verify --all-files
 ```
-
-The full-module lint hook also runs for configuration-only commits.

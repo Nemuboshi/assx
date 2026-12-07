@@ -19,7 +19,7 @@ and Events sections.
 | `long_10000` | 10,000 | Deterministically cycles through all four checked-in files' Dialogue lines |
 | `scaling_250` … `scaling_10000` | 250, 1000, 4000, 10000 | Curated dialogue lines under one header, each prefixed with one no-effect override block |
 | `late_candidate_failure_250` … `_10000` | 250, 1000, 4000, 10000 | Uniform benchmark dialogues; one unknown tag in the final dialogue revokes its three SafeFix candidates |
-| `style_edit_proof_250` | 250 | One fractional-integer Style field edit plus two proved no-effect edits per dialogue |
+| `style_edit_proof_250` | 250 | One fractional-integer Style field edit plus three proved no-effect edits per dialogue (750 dialogue proofs) |
 
 `internal/perftest.Long` constructs the long document and
 `internal/perftest.Scaling` the scaling documents **before benchmark
