@@ -113,18 +113,14 @@ no fixed performance threshold: shared CI runners are noisy.
 The baseline file header records the measured commit, date, sample count, and
 command. The file name carries the short commit and the OS/architecture.
 
-- Raw benchstat input: [baseline-fed6f65-windows-amd64.txt](baseline-fed6f65-windows-amd64.txt)
+- Raw benchstat input: [baseline-2a83405-windows-amd64.txt](baseline-2a83405-windows-amd64.txt)
 - Environment: Windows/amd64, Go 1.27.4
 - Sample settings: `-benchmem -benchtime=250ms -count=1`, five fresh processes
 - Evidence contract: [the evidence contract](../rules/verification.md)
 
-The baseline was measured at `fed6f65`. The `cand/op` metric is measurement-only:
+The baseline was measured at `2a83405`. The `cand/op` metric is measurement-only:
 it adds one pass over the discovery findings to count candidates and no second
 analysis.
-
-This file predates the session-path benchmark change. Regenerate it with the
-command above after committing a change that alters the timed path; do not
-compare old and new runs across that change.
 
 Compare against it with equivalent software and hardware. Use `benchstat`.
 A single-sample difference is not a regression.
