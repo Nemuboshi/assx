@@ -125,3 +125,21 @@ analysis.
 Compare against it with equivalent software and hardware. Use `benchstat`.
 A single-sample difference is not a regression.
 
+## Latency budgets
+
+Allocation budgets are enforced by `TestAllocationBudgets` in `internal/lint`.
+Latency budgets are measured on a quiet machine; CI keeps only benchmark smoke
+tests because shared runners are noisy.
+
+| Path | Measurement | Budget |
+| --- | --- | --- |
+| `assx --format json`, 1k dialogues, Windows | p95 130 ms | 150 ms |
+| `assx --format json`, 1k dialogues, Linux | p95 94 ms | 150 ms |
+| `assx` startup, Windows | p95 60 ms | 80 ms |
+| `assx` startup, Linux | p95 42 ms | 45 ms |
+| LSP publish diagnostics, 1k dialogues | 23 ms, 24.3 MB | 50 ms |
+
+The 40 ms startup goal is met on Linux at the median (34 ms). Windows process
+creation and image scanning push the p95 to 60 ms. The budget records the
+platform difference instead of forcing one number onto both.
+

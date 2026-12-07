@@ -11,7 +11,7 @@ import (
 )
 
 func BenchmarkLSPPublishDiagnostics(b *testing.B) {
-	for _, count := range []int{10, 10000} {
+	for _, count := range []int{10, 1000, 10000} {
 		b.Run(fmt.Sprintf("dialogues=%d", count), func(b *testing.B) {
 			var text strings.Builder
 			text.WriteString("[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n")
