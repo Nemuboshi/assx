@@ -1,5 +1,6 @@
 default_install_hook_types:
   - pre-commit
+  - commit-msg
 
 repos:
   - repo: local
@@ -24,6 +25,11 @@ repos:
         pass_filenames: false
         always_run: true
         stages: [pre-commit]
+      - id: commit-subject
+        name: commit subject format
+        entry: go run ./tools/commitmsg
+        language: system
+        stages: [commit-msg]
 
   - repo: https://github.com/golangci/golangci-lint
     rev: v2.14.0

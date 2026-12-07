@@ -1,6 +1,6 @@
 package lint
 
-import ()
+import "sort"
 
 // Conditions name what was detected. They carry no numeric identifiers.
 const (
@@ -82,6 +82,16 @@ func RuleFor(condition string) Rule {
 func HasCondition(condition string) bool {
 	_, ok := rules[condition]
 	return ok
+}
+
+// Conditions returns every registered condition name in lexical order.
+func Conditions() []string {
+	names := make([]string, 0, len(rules))
+	for name := range rules {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
 }
 
 var rules = map[string]Rule{
