@@ -201,14 +201,15 @@ func expand(s string) string {
 	graphemes := uniseg.NewGraphemes(s)
 	for graphemes.Next() {
 		cluster := graphemes.Str()
-		if cluster == "\t" {
+		switch {
+		case cluster == "\t":
 			n := 4 - cell%4
 			out.WriteString(strings.Repeat(" ", n))
 			cell += n
-		} else if strings.IndexFunc(cluster, unicode.IsControl) >= 0 {
+		case strings.IndexFunc(cluster, unicode.IsControl) >= 0:
 			out.WriteRune('�')
 			cell++
-		} else {
+		default:
 			out.WriteString(cluster)
 			cell += ansi.StringWidth(cluster)
 		}

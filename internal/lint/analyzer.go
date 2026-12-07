@@ -265,6 +265,7 @@ func (a *dialogueAnalyzer) validateIR(tag renderer.Tag, ir renderer.TagIR, polic
 				}
 			}
 		}
+	case spec.NoValue:
 	}
 }
 

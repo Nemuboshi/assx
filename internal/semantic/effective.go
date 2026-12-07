@@ -288,6 +288,7 @@ func (m *evaluator) applyTransition(event TagEvent, t tagTransition) TagEvent {
 		m.invalidateAll()
 	case invalidateMalformedSlots:
 		m.invalidateMalformedTag(t.tagSpec, event.Index)
+	case invalidateNothing:
 	}
 	for _, slot := range t.uncertain {
 		m.store.markUncertain(slot)
@@ -347,6 +348,7 @@ func (m *evaluator) consumeTag(tag renderer.Tag) TagEvent {
 		return m.applyTransition(event, tagTransition{
 			live: true, invalidate: invalidateEverything, barrier: reason,
 		})
+	case renderer.Matched:
 	}
 	if op.signature == renderer.SignatureRejected {
 		// Rejection cannot own a latch, but malformed source remains a fix fence.
@@ -440,6 +442,7 @@ func (m *evaluator) consumeTag(tag renderer.Tag) TagEvent {
 			event = m.applyTransition(event, tagTransition{barrier: reason})
 		}
 		return event
+	case spec.SemanticGeneric, spec.SemanticClip, spec.SemanticDrawingMode, spec.SemanticFontSize:
 	}
 
 	slots, behavior := resolveAssignmentPolicy(tag, tagSpec)

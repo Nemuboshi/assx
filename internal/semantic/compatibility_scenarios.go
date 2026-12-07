@@ -237,6 +237,7 @@ func rectangleRoundingDomain(observation *Interpretation) bool {
 			if strings.ContainsAny(value.Raw, "eE") {
 				return false
 			}
+		case renderer.Libass:
 		}
 	}
 	return true

@@ -137,6 +137,7 @@ func assignmentUncertainty(tag renderer.Tag, tagSpec spec.TagSpec) SemanticUncer
 		return UncertaintyRendererDependent
 	case renderer.ValueUnknown:
 		return UncertaintyUnresolved
+	case renderer.ValueValid:
 	}
 	if tagSpec.Value == spec.IntegerValue && len(tag.Args) == 1 {
 		decoded := ir.Argument(0)

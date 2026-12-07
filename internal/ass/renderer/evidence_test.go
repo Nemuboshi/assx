@@ -152,7 +152,8 @@ func TestDispatchTablesMatchPinnedSourceWhenAvailable(t *testing.T) {
 		}
 		// A mistaken evidence note claimed be shadows blend. Character-wise
 		// prefix checks cannot do that; blend is handled before the b branch.
-		if !strings.HasPrefix("blend", "blend") || strings.HasPrefix("blend", "be") {
+		blend := "blend"
+		if !strings.HasPrefix(blend, "blend") || strings.HasPrefix(blend, "be") {
 			t.Fatal("unexpected byte-prefix behavior")
 		}
 		if strings.Index(data, `cmd.Find(L"blend")`) < strings.Index(data, `cmd.Find(L"b")`) {

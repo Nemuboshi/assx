@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"io"
 	"testing"
 
@@ -65,7 +66,7 @@ func TestSessionConfigurationRefreshesAllOpenDocuments(t *testing.T) {
 	var uris []string
 	for {
 		payload, err := readFrame(reader)
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {

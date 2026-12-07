@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -67,7 +68,7 @@ func (server *Server) Run(ctx context.Context, input io.Reader, output io.Writer
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			if server.state == serverShutdown {
 				return nil
 			}
@@ -285,7 +286,7 @@ func (server *Server) notify(ctx context.Context, output io.Writer, message requ
 		}
 		if err := json.Unmarshal(message.Params, &params); err != nil || len(params.Settings) == 0 {
 			server.warn(fmt.Errorf("invalid configuration parameters"))
-			return nil
+			return nil //nolint:nilerr // report the malformed notification and keep serving
 		}
 		configured, err := parseSettings(params.Settings)
 		if err != nil {
@@ -309,7 +310,7 @@ func (server *Server) notify(ctx context.Context, output io.Writer, message requ
 		}
 		if err := json.Unmarshal(message.Params, &params); err != nil || params.TextDocument == nil || params.TextDocument.Text == nil {
 			server.warn(fmt.Errorf("invalid didOpen parameters"))
-			return nil
+			return nil //nolint:nilerr // report the malformed notification and keep serving
 		}
 		if err := server.documents.Open(params.TextDocument.URI, params.TextDocument.Version, *params.TextDocument.Text); err != nil {
 			server.warn(err)
@@ -333,7 +334,7 @@ func (server *Server) notify(ctx context.Context, output io.Writer, message requ
 		}
 		if err := json.Unmarshal(message.Params, &params); err != nil || params.TextDocument == nil {
 			server.warn(fmt.Errorf("invalid didChange parameters"))
-			return nil
+			return nil //nolint:nilerr // report the malformed notification and keep serving
 		}
 		changes := make([]Change, 0, len(params.ContentChanges))
 		for _, entry := range params.ContentChanges {
@@ -360,7 +361,7 @@ func (server *Server) notify(ctx context.Context, output io.Writer, message requ
 		}
 		if err := json.Unmarshal(message.Params, &params); err != nil || !validURI(params.TextDocument.URI) {
 			server.warn(fmt.Errorf("invalid didClose parameters"))
-			return nil
+			return nil //nolint:nilerr // report the malformed notification and keep serving
 		}
 		_, _, exists := server.documents.Snapshot(params.TextDocument.URI)
 		server.documents.Close(params.TextDocument.URI)

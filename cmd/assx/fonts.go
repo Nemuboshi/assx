@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json/v2"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -21,7 +22,7 @@ func runFonts(args []string, stdout, stderr io.Writer) int {
 	directory := flags.String("font-dir", "", "exclusive font directory (default: system directories)")
 	primary := flags.String("renderer", "libass", "primary renderer: libass, xy-vsfilter, or vsfiltermod")
 	if err := flags.Parse(args); err != nil {
-		if err == flag.ErrHelp {
+		if errors.Is(err, flag.ErrHelp) {
 			return 0
 		}
 		return 2
@@ -66,6 +67,7 @@ func runFonts(args []string, stdout, stderr io.Writer) int {
 		return fail(fmt.Errorf("input is not recognized as ASS/SSA; no font check was run"))
 	case ass.Tentative:
 		_, _ = fmt.Fprintln(stderr, "Input has tentative ASS/SSA structure; font analysis may be incomplete.")
+	case ass.Recognized:
 	}
 	catalog, err := fontcheck.NewCatalog(fontcheck.Source{Directory: *directory})
 	if err != nil {

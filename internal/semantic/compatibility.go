@@ -190,11 +190,12 @@ func compareInterpretations(span ass.ConcreteSpan, a, b *Interpretation, lintOnl
 	}
 	ar, br := a.Resolution, b.Resolution
 	dispatch := CompatibilityEquivalent
-	if !ar.Closed || !br.Closed || a.Event.Tag.RepeatedSlashes != 0 || b.Event.Tag.RepeatedSlashes != 0 || false {
+	switch {
+	case !ar.Closed || !br.Closed || a.Event.Tag.RepeatedSlashes != 0 || b.Event.Tag.RepeatedSlashes != 0:
 		dispatch = CompatibilityUnresolved
-	} else if ar.Name != br.Name || ar.Status != br.Status {
+	case ar.Name != br.Name || ar.Status != br.Status:
 		dispatch = CompatibilityDivergent
-	} else if ar.Status != renderer.Matched {
+	case ar.Status != renderer.Matched:
 		dispatch = CompatibilityIgnored
 	}
 	if !drops(dispatch) {

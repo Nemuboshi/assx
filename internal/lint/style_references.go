@@ -9,10 +9,6 @@ import (
 	"assx/internal/semantic"
 )
 
-func analyzeUndefinedStyleReferencesForRenderer(doc renderer.Document, profile renderer.Profile) []Diagnostic {
-	return analyzeStyleReferences(doc, profile)
-}
-
 func analyzeStyleReferences(doc renderer.Document, profile renderer.Profile) []Diagnostic {
 	styles := semantic.DefinedStyleNames(doc.StyleFields)
 	trees := make(map[string]ass.ConcreteDialogue)

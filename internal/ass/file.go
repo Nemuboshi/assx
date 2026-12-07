@@ -33,16 +33,6 @@ type Dialogue struct {
 	MissingFields bool
 }
 
-// Field returns the first event field whose Format name is name.
-func (d Dialogue) Field(name string) (EventField, bool) {
-	for _, field := range d.Fields {
-		if field.Name == name {
-			return field, true
-		}
-	}
-	return EventField{}, false
-}
-
 type HeaderField struct {
 	Value      string
 	Line       int

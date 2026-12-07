@@ -106,7 +106,7 @@ func NewCatalog(source Source) (*Catalog, error) {
 			info, err := os.Stat(path)
 			if err != nil {
 				checker.Issues = append(checker.Issues, CatalogIssue{Path: path, Detail: err.Error()})
-				return nil
+				return nil //nolint:nilerr // record the issue and continue walking
 			}
 			faces, ok := cache[path]
 			if !ok || faces.size != info.Size() || faces.modTime != info.ModTime().UnixNano() {
@@ -128,7 +128,7 @@ func NewCatalog(source Source) (*Catalog, error) {
 				}
 				if readErr != nil {
 					checker.Issues = append(checker.Issues, CatalogIssue{Path: path, Detail: readErr.Error()})
-					return nil
+					return nil //nolint:nilerr // record the issue and continue walking
 				}
 			}
 			for _, face := range faces.faces {

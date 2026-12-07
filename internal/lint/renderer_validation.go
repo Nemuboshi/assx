@@ -51,7 +51,7 @@ func analyzeDocumentForProfileContext(ctx context.Context, source ass.Parsed, de
 	diagnostics = append(diagnostics, AnalyzeKeywords(doc)...)
 	diagnostics = append(diagnostics, analyzeStyles(doc)...)
 	diagnostics = append(diagnostics, analyzeEventFields(doc, profile, false)...)
-	diagnostics = append(diagnostics, analyzeUndefinedStyleReferencesForRenderer(doc, profile)...)
+	diagnostics = append(diagnostics, analyzeStyleReferences(doc, profile)...)
 
 	styles := semantic.StyleStatesByName(doc.StyleFields)
 	var redundant []Diagnostic
@@ -264,6 +264,7 @@ func (a *dialogueAnalyzer) consumeResolved(tag renderer.Tag, result renderer.Res
 	case renderer.Ignored:
 		a.add(IssueRendererUnresolved, tag, "The renderer recognizes this prefix but ignores the full command.")
 		return
+	case renderer.Matched:
 	}
 	if result.Signature == renderer.SignatureRejected {
 		a.add(IssueArgumentCount, tag, fmt.Sprintf("Found %d arguments; expected %s for %s.", len(result.Args), verifiedCounts(profile, result.Name), profile.Kind()))

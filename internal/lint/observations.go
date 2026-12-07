@@ -289,6 +289,7 @@ func observationCondition(result renderer.Result) string {
 		return IssueArgumentCount
 	case StatusUnmodeled:
 		return IssueRendererUnresolved
+	case StatusAccepted, StatusNotComparable:
 	}
 	return ""
 }

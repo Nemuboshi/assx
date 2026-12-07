@@ -260,6 +260,7 @@ func compatibilityObservations(finding semantic.CompatibilityFinding) []Observat
 		documentLevelStatus = StatusIgnored
 	case semantic.CompatibilityNotComparable:
 		documentLevelStatus = StatusNotComparable
+	case semantic.CompatibilityEquivalent, semantic.CompatibilityDivergent:
 	}
 	statusFor := func(interpretation *semantic.Interpretation) Status {
 		if interpretation.Resolution.Name == "" {

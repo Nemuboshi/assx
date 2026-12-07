@@ -106,6 +106,7 @@ func CanonicalTagState(tag renderer.Tag, tagSpec spec.TagSpec, slots []string) (
 			if slots[0] == "charset" {
 				value, ok = strconv.FormatInt(decoded.Integer, 10), true
 			}
+		case spec.NumberListValue, spec.RectValue:
 		}
 	case spec.NumberListValue, spec.RectValue:
 		if len(tag.Args) == 0 || (tagSpec.Value == spec.RectValue && len(tag.Args) != 4) {

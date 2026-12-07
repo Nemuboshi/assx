@@ -78,11 +78,12 @@ func RecognizeParsed(source Parsed) Recognition {
 			result.Evidence = append(result.Evidence, RecognitionEvidence{ID: id, Line: line.Number})
 		}
 	}
-	if credible {
+	switch {
+	case credible:
 		result.Class = Recognized
-	} else if foreign {
+	case foreign:
 		result.Class = Rejected
-	} else if tentative {
+	case tentative:
 		result.Class = Tentative
 	}
 	if len(result.Evidence) == 0 {

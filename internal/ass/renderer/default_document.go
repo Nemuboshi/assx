@@ -124,12 +124,6 @@ func trimmedBody(body string) (value string, start, end int) {
 // when an Events section has no Format line.
 var standardEventFormat = ass.ParseFormat("Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text")
 
-// HasFormatName reports whether a Format list contains the lowercased field
-// name.
-func HasFormatName(format []string, name string) bool {
-	return ass.HasFormatName(format, name)
-}
-
 // parseEventLine maps each Format name onto the Dialogue body and keeps the
 // raw span of every field. libass reads cells by Format name and discards the
 // event when the line runs out before the names do (ass.c next_token returns

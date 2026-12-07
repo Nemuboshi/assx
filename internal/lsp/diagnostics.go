@@ -62,6 +62,7 @@ func (server *Server) publish(ctx context.Context, output io.Writer, uri string)
 					severity = 1
 				case lint.Warning:
 					severity = 2
+				case lint.Suggestion:
 				}
 				message := diagnostic.Title
 				if diagnostic.Detail != "" {

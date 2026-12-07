@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json/v2"
+	"errors"
 	"io"
 	"strings"
 	"testing"
@@ -53,7 +54,7 @@ func TestSessionLifecycleAndProtocolResponses(t *testing.T) {
 			t.Fatalf("wrong error: %s", payload)
 		}
 	}
-	if _, err := readFrame(reader); err != io.EOF {
+	if _, err := readFrame(reader); !errors.Is(err, io.EOF) {
 		t.Fatalf("extra output: %v", err)
 	}
 	if server.state != serverShutdown {
@@ -174,7 +175,7 @@ func TestSessionCancellationInterruptsBlockedInput(t *testing.T) {
 	cancel()
 	select {
 	case err := <-done:
-		if err != context.Canceled {
+		if !errors.Is(err, context.Canceled) {
 			t.Fatalf("Run returned %v, want cancellation", err)
 		}
 	case <-time.After(time.Second):

@@ -28,6 +28,9 @@ import (
 	"assx/internal/report/pretty"
 )
 
+// version is set at build time for a release candidate.
+var version = "dev"
+
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
@@ -49,6 +52,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	flags := flag.NewFlagSet("assx", flag.ContinueOnError)
 	flags.SetOutput(stderr)
+	versionFlag := flags.Bool("version", false, "print version and exit")
 	format := flags.String("format", "pretty", "diagnostic output: pretty, plain, or json")
 	severityName := flags.String("severity", "suggestion", "minimum reported severity: suggestion, warning, or error")
 	explain := flags.Bool("explain", false, "add rule detail, full descriptions, and evidence to pretty output")
@@ -58,16 +62,20 @@ func run(args []string, stdout, stderr io.Writer) int {
 	// Usage and fallback diagnostics on stderr are best-effort: their write
 	// failures cannot be reported through the same failing stream.
 	flags.Usage = func() {
-		_, _ = fmt.Fprintln(stderr, "Usage: assx [lint] [--format pretty|plain|json] [--severity suggestion|warning|error] [--renderer=RENDERERS] [--explain] [--fix] [--unsafe-fix] file.ass")
+		_, _ = fmt.Fprintln(stderr, "Usage: assx [lint] [--version] [--format pretty|plain|json] [--severity suggestion|warning|error] [--renderer=RENDERERS] [--explain] [--fix] [--unsafe-fix] file.ass")
 	}
 	if err := flags.Parse(args); err != nil {
 		if strings.Contains(err.Error(), "flag provided but not defined: -check-fonts") || strings.Contains(err.Error(), "flag provided but not defined: -font-dir") {
 			_, _ = fmt.Fprintln(stderr, "Font checks moved to: assx fonts check [--font-dir DIR] file.ass")
 		}
-		if err == flag.ErrHelp {
+		if errors.Is(err, flag.ErrHelp) {
 			return 0
 		}
 		return 2
+	}
+	if *versionFlag {
+		_, _ = fmt.Fprintf(stdout, "assx %s\n", version)
+		return 0
 	}
 	if flags.NArg() != 1 {
 		flags.Usage()
@@ -124,6 +132,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 2
 	case ass.Tentative:
 		_, _ = fmt.Fprintln(stderr, "Input has tentative ASS/SSA structure; analysis is allowed, but fixes will not be written.")
+	case ass.Recognized:
 	}
 	snapshot, err := analysis.NewSnapshot(path, source.Text, nil)
 	if err != nil {

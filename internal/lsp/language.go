@@ -112,6 +112,7 @@ func signatureStatus(result renderer.Result) string {
 		return "disabled"
 	case renderer.Ignored:
 		return "ignored form"
+	case renderer.Matched:
 	}
 	switch result.Signature {
 	case renderer.SignatureVerified:

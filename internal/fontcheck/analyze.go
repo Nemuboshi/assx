@@ -74,13 +74,14 @@ func AnalyzeUsages(usages []Usage, catalog *Catalog) ([]Finding, error) {
 		if err != nil {
 			return nil, err
 		}
-		if !found {
+		switch {
+		case !found:
 			group.Kind = FamilyAbsent
-		} else if len(missing) > 0 {
+		case len(missing) > 0:
 			group.Kind = MissingCharacters
 			group.Missing = string(missing)
 			group.Matched = catalog.selectedFaces(context)
-		} else {
+		default:
 			continue
 		}
 		findings = append(findings, group)

@@ -7,11 +7,20 @@ run:
 linters:
   default: none
   enable:
+    - copyloopvar
     - errcheck
+    - errorlint
+    - exhaustive
+    - gocritic
     - govet
     - ineffassign
+    - misspell
+    - nilerr
     - staticcheck
     - unused
+  settings:
+    exhaustive:
+      default-signifies-exhaustive: true
 
 issues:
   max-issues-per-linter: 0

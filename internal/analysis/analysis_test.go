@@ -325,7 +325,7 @@ func TestResultUnicodeOffsetsAndMalformedRecords(t *testing.T) {
 		t.Fatal("Unicode content lost")
 	}
 	edited := defaultDocument(fixed).Dialogues[0].Text
-	if !strings.HasPrefix(edited[strings.Index(edited, "日本語"):], "日本語") {
+	if index := strings.Index(edited, "日本語"); index < 0 || !strings.HasPrefix(edited[index:], "日本語") {
 		t.Fatal("Unicode byte offsets wrong after the edit")
 	}
 	malformedLine := defaultDocument(text).Dialogues[2].Line

@@ -513,3 +513,36 @@ func TestCIFuzzTargetsCoverEveryFuzzFunction(t *testing.T) {
 		t.Error("CI does not run go test -race ./...")
 	}
 }
+
+// TestHardeningLintersEnabled pins the linter set that guards the hardening
+// gate. Each linter maps to a defect class; the config must keep at least ten
+// enabled, including the six added for the gate.
+func TestHardeningLintersEnabled(t *testing.T) {
+	root := repoRoot(t)
+	config := readFile(t, root, ".golangci.yml")
+	required := []string{"copyloopvar", "errorlint", "exhaustive", "gocritic", "misspell", "nilerr"}
+	if strings.TrimSpace(config) == "" {
+		t.Fatal("linter config is empty")
+	}
+	for _, name := range required {
+		if !strings.Contains(config, "- "+name) {
+			t.Errorf("linter %s is not enabled", name)
+		}
+	}
+	enabled := 0
+	inEnable := false
+	for _, line := range strings.Split(config, "\n") {
+		trimmed := strings.TrimSpace(line)
+		switch {
+		case trimmed == "enable:":
+			inEnable = true
+		case inEnable && strings.HasPrefix(trimmed, "- "):
+			enabled++
+		case inEnable && trimmed != "":
+			inEnable = false
+		}
+	}
+	if enabled < 10 {
+		t.Fatalf("enabled linters = %d, want at least 10", enabled)
+	}
+}
