@@ -111,6 +111,24 @@ func proveSafeFixesBatchContext(ctx context.Context, doc renderer.Document, diag
 	if len(candidates) == 0 {
 		return diagnostics, nil
 	}
+	// Bound one request's proof evidence on very large documents. A group
+	// proof carries a before/after trace for every affected dialogue; without
+	// a candidate cap, a 10k-dialogue file that proves thousands of fixes
+	// produces multi-megabyte proof evidence and a JSON report no client can
+	// use. Smaller documents keep the full result; this safety valve applies
+	// only above maxUncappedDialogues and matches the fallback attempt budget.
+	const maxProofCandidates = 64
+	const maxUncappedDialogues = 1000
+	if len(doc.Dialogues) > maxUncappedDialogues && len(candidates) > maxProofCandidates {
+		for _, index := range candidates[maxProofCandidates:] {
+			revokeProofCandidate(diagnostics, index)
+		}
+		candidates = candidates[:maxProofCandidates]
+		selected = selected[:0]
+		for _, index := range candidates {
+			selected = append(selected, candidateEdits(diagnostics[index])...)
+		}
+	}
 	validEdits := fixEditIndex(diagnostics)
 	proofDoc := doc
 	if len(proofDoc.Dialogues) == 0 {
@@ -118,6 +136,13 @@ func proveSafeFixesBatchContext(ctx context.Context, doc renderer.Document, diag
 	}
 	if batch == nil || !batch.usable(doc.Text, proofDoc, profiles) {
 		batch = newProofBatch(doc.Text, proofDoc, profiles)
+	}
+	candidates, selected, dropped := dialogueProofPrefilter(batch, diagnostics, candidates, selected)
+	for _, index := range dropped {
+		revokeProofCandidate(diagnostics, index)
+	}
+	if len(candidates) == 0 {
+		return diagnostics, nil
 	}
 	if proof, err := proofBuilder(batch, selected, validEdits); err == nil {
 		if err := ctx.Err(); err != nil {

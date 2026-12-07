@@ -17,23 +17,63 @@ var benchmarkFixed string
 
 var benchmarkSession *Session
 
-// Measures all lint passes with document parsing excluded.
+// benchmarkCandidates is the number of SafeFix candidates the last analyzed
+// fixture attempted to prove.
+var benchmarkCandidates int
+
+// Measures the production proof path: discovery plus every SafeFix proof
+// attempt, with document parsing excluded. cand/op reports attempted
+// candidates, including candidates whose proof fails and leaves no edit.
 func BenchmarkAnalyzeDocumentFixtures(b *testing.B) {
 	for _, test := range perftest.Cases(b) {
-		doc := defaultDocument(test.Text)
+		source := ass.ParseSource(test.Text)
 		b.Run(test.Name, func(b *testing.B) {
 			b.SetBytes(int64(len(test.Text)))
 			b.ReportAllocs()
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				benchmarkDiagnostics = analyzeDocumentTest(doc)
+				benchmarkDiagnostics = analyzeDocumentSessionTest(b, source)
 			}
+			b.ReportMetric(float64(benchmarkCandidates), "cand/op")
 		})
 	}
 	for _, count := range perftest.ScalingCounts {
 		benchmarkLateProofFailureStage(b, count)
 	}
 	benchmarkStyleEditStage(b)
+}
+
+// analyzeDocumentSessionTest mirrors analysis.Result.Diagnostics: Discover
+// records candidates, ProveFixes proves the request, and the proved
+// diagnostics replace their pending slots in report order.
+func analyzeDocumentSessionTest(b *testing.B, source ass.Parsed) []Diagnostic {
+	session, err := Discover(context.Background(), source, DefaultAnalysisTargets(), nil)
+	if err != nil {
+		b.Fatal(err)
+	}
+	pending := session.Findings()
+	var handles []CandidateID
+	var ordinals []int
+	for i, finding := range pending {
+		if finding.HasFixCandidate {
+			handles = append(handles, finding.Candidate)
+			ordinals = append(ordinals, i)
+		}
+	}
+	proved, err := session.ProveFixes(context.Background(), handles)
+	if err != nil {
+		b.Fatal(err)
+	}
+	session.ReleaseProofCache()
+	benchmarkCandidates = len(handles)
+	out := make([]Diagnostic, len(pending))
+	for i, finding := range pending {
+		out[i] = finding.Diagnostic
+	}
+	for i, diagnostic := range proved {
+		out[ordinals[i]] = diagnostic
+	}
+	return out
 }
 
 func benchmarkLateProofFailureStage(b *testing.B, dialogues int) {

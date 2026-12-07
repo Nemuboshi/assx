@@ -62,6 +62,12 @@ replaces the derived severity and can disable the condition entirely.
   that expose a tag only together are both refused. The diagnostic stays, but it
   carries no edit. libass-only targets keep their SafeFix edits because libass
   does not parse HTML in dialogue text.
+- Before the document-wide proof build, a no-effect or redundant-style
+  candidate is compared within its own dialogue. A failed comparison drops the
+  candidate without parsing or preparing the whole document. On a document with
+  more than 1,000 dialogues, one request then proves at most 64 candidates; the
+  remaining findings keep their observation and lose the fix. The bound keeps
+  proof evidence and report size finite on very large files.
 - Compatibility observations name every compared renderer. Primary tag findings
   use dialogue-relative columns; document findings use physical-line columns.
   Findings keep stable source ordering.

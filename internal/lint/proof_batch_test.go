@@ -159,10 +159,22 @@ func TestProofBatchStyleEditSharesOneAggregateProof(t *testing.T) {
 	}
 }
 
+// withoutDialoguePrefilter preserves fallback-schedule coverage: the
+// prefilter would drop the unprovable candidates before the aggregate build.
+func withoutDialoguePrefilter(t *testing.T) {
+	t.Helper()
+	old := dialogueProofPrefilter
+	dialogueProofPrefilter = func(_ *proofBatch, _ []Diagnostic, candidates []int, selected []FixEditProof) ([]int, []FixEditProof, []int) {
+		return candidates, selected, nil
+	}
+	t.Cleanup(func() { dialogueProofPrefilter = old })
+}
+
 // TestProofBatchFallbackReusesBeforeWork drives the fallback schedule over a
 // partially provable document: the aggregate build fails, the halving queue
 // runs to its limit, and every attempt shares one batch's before work.
 func TestProofBatchFallbackReusesBeforeWork(t *testing.T) {
+	withoutDialoguePrefilter(t)
 	const dialogues = 250
 	doc := defaultDocument(scalingCase(t, "scaling_250"))
 	targets := DefaultAnalysisTargets()
@@ -220,6 +232,7 @@ func TestProofBatchFallbackReusesBeforeWork(t *testing.T) {
 // the batch hashes its source once. Every attempt's proof carries the same
 // source digest, so a later attempt must not repeat that hash over the source.
 func TestProofBatchHashesSourceOnce(t *testing.T) {
+	withoutDialoguePrefilter(t)
 	doc := defaultDocument(scalingCase(t, "scaling_250"))
 	calls := instrumentProofBuilder(t)
 	resetProofBatchCounters()

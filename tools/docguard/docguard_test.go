@@ -384,6 +384,56 @@ func TestStateMachineOwnersExist(t *testing.T) {
 	}
 }
 
+// TestPerformanceBaselineContract pins the performance baseline to one
+// reachable measurement. The baseline file records the measured commit, the
+// sample count, and the command. Every benchmark the page's reproduce command
+// selects must appear with all samples, so a renamed or dropped benchmark
+// cannot leave the baseline silently incomplete.
+func TestPerformanceBaselineContract(t *testing.T) {
+	root := repoRoot(t)
+	doc := readFile(t, root, "docs/development/performance.md")
+
+	link := regexp.MustCompile(`(?m)^- Raw benchstat input: \[[^\]]+\]\(([^)]+)\)`).FindStringSubmatch(doc)
+	if link == nil {
+		t.Fatal("performance page has no raw benchstat input link")
+	}
+	name := link[1]
+	baseline := strings.ReplaceAll(readFile(t, root, "docs/development/"+name), "\r\n", "\n")
+	doc = strings.ReplaceAll(doc, "\r\n", "\n")
+
+	header := regexp.MustCompile(`(?m)^# commit: ([0-9a-f]{40})$`).FindStringSubmatch(baseline)
+	if header == nil {
+		t.Fatalf("%s has no full measured commit header", name)
+	}
+	commit := header[1]
+	if short := commit[:7]; !strings.Contains(name, short) {
+		t.Errorf("baseline file name %q does not carry the measured commit %s", name, short)
+	}
+	if !strings.Contains(baseline, "\ngoarch: ") {
+		t.Errorf("%s has no OS/architecture header", name)
+	}
+	samplesMatch := regexp.MustCompile(`(?m)^# samples: (\d+)$`).FindStringSubmatch(baseline)
+	if samplesMatch == nil {
+		t.Fatalf("%s has no sample-count header", name)
+	}
+	samples, err := strconv.Atoi(samplesMatch[1])
+	if err != nil || samples < 5 {
+		t.Fatalf("%s records %q samples, want at least 5", name, samplesMatch[1])
+	}
+
+	selection := regexp.MustCompile(`-bench 'Benchmark\(([^)]+)\)\$'`).FindStringSubmatch(doc)
+	if selection == nil {
+		t.Fatal("performance page has no -bench selection")
+	}
+	for _, benchmark := range strings.Split(selection[1], "|") {
+		benchmark = strings.TrimSpace(benchmark)
+		pattern := regexp.MustCompile(`(?m)^Benchmark` + regexp.QuoteMeta(benchmark) + `(?:/|\s)`)
+		if got := len(pattern.FindAllString(baseline, -1)); got < samples {
+			t.Errorf("baseline has %d %s samples, want at least %d", got, benchmark, samples)
+		}
+	}
+}
+
 // TestDialogueParserIsUnique pins the syntax page claim that
 // ParseConcreteDialogue is the only dialogue parser exported by internal/ass.
 func TestDialogueParserIsUnique(t *testing.T) {

@@ -45,27 +45,36 @@ a useful later extension.
 | `BenchmarkDefaultDocumentFixtures` | Default document view from a physical parse. The parse is outside the timer. |
 | `BenchmarkEvaluateDialogue` | Explicit libass effective-state evaluation on pre-parsed CSTs |
 | `BenchmarkCompareDialogue` | Pairwise compatibility comparison on pre-parsed CSTs |
-| `BenchmarkAnalyzeDocumentFixtures` | All lint passes on a pre-parsed document, including the `late_candidate_failure_N` and `style_edit_proof_N` stages |
+| `BenchmarkAnalyzeDocumentFixtures` | Discovery plus every SafeFix proof attempt through `Discover` and `ProveFixes`, on a pre-parsed source, including the `late_candidate_failure_N` and `style_edit_proof_N` stages. `cand/op` reports attempted candidates, including failed proofs. |
 | `BenchmarkDiscoveryFixtures` | Discovery analysis after one shared view preparation. Parse and view preparation are outside the timer. |
 | `BenchmarkSessionDiscovery` | Full `lint.Discover` on a parsed source: view preparation, every lint pass, and candidate recording. No SafeFix proof construction. |
 | `BenchmarkParseAndAnalyzeDocumentFixtures` | Complete default document view plus document analysis |
 
 The scaling fixtures (`scaling_250` … `scaling_10000`) separate source-size
-growth from feature mix. The lint analysis of `long_10000` is dominated by
-source scans shared with other stages; the `scaling_*` and
-`late_candidate_failure_*` stages isolate the SafeFix proof path, where
-candidate count scales with document size. `BenchmarkSessionDiscovery`
-measures the same documents with proof construction removed. Proof and
-application stage benchmarks arrive with their deferred APIs.
+growth from feature mix. `long_10000` and `scaling_*` include SafeFix proof
+attempts, so read `ns/op` with `cand/op`. `late_candidate_failure_*` isolates a
+failing proof at the end of the document, and `style_edit_proof_250` isolates
+Style and dialogue proofs. `BenchmarkSessionDiscovery` measures the same
+documents with proof construction removed. `BenchmarkSessionProveFixes` and
+`BenchmarkApplyFixesScaling` cover the proof and application stages.
 
 Each operation processes one **whole fixture**. Fixture loading, large-input
 construction, and prerequisite parsing are outside timed regions. Go reports
-`ns/op`, `B/op`, and `allocs/op`; some benchmarks also set bytes processed.
+`ns/op`, `B/op`, and `allocs/op`; `cand/op` counts attempted SafeFix candidates;
+some benchmarks also set bytes processed.
+
+The allocation-heavy `long_10000` and `scaling_10000` cases show up to about a
+2x spread between fresh-process samples on a 32 GB workstation. `B/op` and
+`allocs/op` stay stable across those samples. Use allocation deltas as the
+primary signal that the work changed, and wall time to confirm the user-visible
+effect. Do not treat a single large-case `ns/op` sample as a regression.
 
 ## Reproduce and compare
 
 Use the same benchmark environment and Go toolchain, preferably with background
 processes minimized. Record the full commit, Go version, and OS/architecture.
+Run each sample in a fresh process. One process with `-count=5` retains a
+multi-gigabyte heap between samples and makes the large fixtures drift upward.
 Before publishing benchmark samples, replace host-specific CPU metadata
 with the value 'undisclosed' and omit processor models, core counts, and
 other device details. Go appends the parallelism level to each benchmark
@@ -73,20 +82,27 @@ name (for example `-8`); strip that suffix before publishing.
 Keep hardware-specific notes outside the repository.
 
 ~~~sh
-go test ./...
-go test ./internal/ass ./internal/ass/renderer ./internal/semantic ./internal/lint \
-  -run '^$' \
-  -bench 'Benchmark(ParseSourceFixtures|DefaultDocumentFixtures|ParseConcreteDialogueFixtures|DiscoveryFixtures|SessionDiscovery|EvaluateDialogue|AnalyzeDocumentFixtures|ParseAndAnalyzeDocumentFixtures)$' \
-  -benchmem -benchtime=250ms -count=5 > before.txt
+{
+  echo "# commit: $(git rev-parse HEAD)"
+  echo "# measured: $(date -u +%F)"
+  echo "# samples: 5"
+  echo "# command: go test ./internal/ass ./internal/ass/renderer ./internal/semantic ./internal/lint -run '^$' -bench 'Benchmark(ParseSourceFixtures|DefaultDocumentFixtures|ParseConcreteDialogueFixtures|DiscoveryFixtures|SessionDiscovery|EvaluateDialogue|AnalyzeDocumentFixtures|ParseAndAnalyzeDocumentFixtures)$' -benchmem -benchtime=250ms -count=1, five fresh processes"
+  for i in 1 2 3 4 5; do
+    go test ./internal/ass ./internal/ass/renderer ./internal/semantic ./internal/lint \
+      -run '^$' \
+      -bench 'Benchmark(ParseSourceFixtures|DefaultDocumentFixtures|ParseConcreteDialogueFixtures|DiscoveryFixtures|SessionDiscovery|EvaluateDialogue|AnalyzeDocumentFixtures|ParseAndAnalyzeDocumentFixtures)$' \
+      -benchmem -benchtime=250ms -count=1
+  done
+} > "docs/development/baseline-$(git rev-parse --short HEAD)-$(go env GOOS)-$(go env GOARCH).txt"
 ~~~
 
-Run the **same** command on an optimization candidate, writing `after.txt`.
-Install the separate developer tool (not a project/runtime dependency), then
-compare distributions rather than individual timing samples:
+Run the **same** loop into `after.txt` on an optimization candidate. Install the
+separate developer tool (not a project/runtime dependency), then compare
+distributions rather than individual timing samples:
 
 ~~~sh
 go install golang.org/x/perf/cmd/benchstat@latest
-benchstat before.txt after.txt
+benchstat docs/development/baseline-<short-sha>-<os>-<arch>.txt after.txt
 ~~~
 
 CI runs the new benchmarks once with `-benchtime=1x` as a smoke test, with
@@ -94,13 +110,21 @@ no fixed performance threshold: shared CI runners are noisy.
 
 ## Pinned baseline
 
-`main@6ba745336615f102d5de39f76550f0a45da7bbb6` is the pinned comparison
-baseline.
+The baseline file header records the measured commit, date, sample count, and
+command. The file name carries the short commit and the OS/architecture.
 
-- Raw benchstat input: [baseline-6ba7453-windows-amd64.txt](baseline-6ba7453-windows-amd64.txt)
-- Environment: Windows/amd64, Go 1.27.0
-- Sample settings: `-benchmem -benchtime=250ms -count=5`
+- Raw benchstat input: [baseline-fed6f65-windows-amd64.txt](baseline-fed6f65-windows-amd64.txt)
+- Environment: Windows/amd64, Go 1.27.4
+- Sample settings: `-benchmem -benchtime=250ms -count=1`, five fresh processes
 - Evidence contract: [the evidence contract](../rules/verification.md)
+
+The baseline was measured at `fed6f65`. The `cand/op` metric is measurement-only:
+it adds one pass over the discovery findings to count candidates and no second
+analysis.
+
+This file predates the session-path benchmark change. Regenerate it with the
+command above after committing a change that alters the timed path; do not
+compare old and new runs across that change.
 
 Compare against it with equivalent software and hardware. Use `benchstat`.
 A single-sample difference is not a regression.

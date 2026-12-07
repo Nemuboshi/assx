@@ -26,6 +26,9 @@ var (
 	// proofBatchSourceHashes counts source digests. A digest covers only the
 	// original source, so one batch must hash it once.
 	proofBatchSourceHashes atomic.Int64
+	// proofCandidatesPrefiltered counts SafeFix candidates rejected by the
+	// single-dialogue comparison before the full document proof runs.
+	proofCandidatesPrefiltered atomic.Int64
 )
 
 func resetProofBatchCounters() {
@@ -35,6 +38,7 @@ func resetProofBatchCounters() {
 	proofBatchHashes.Store(0)
 	proofBatchReuse.Store(0)
 	proofBatchSourceHashes.Store(0)
+	proofCandidatesPrefiltered.Store(0)
 }
 
 // proofBatch owns the request's proof work items. Every proof build in one
@@ -230,18 +234,49 @@ func (b *proofBatch) build(edits []FixEditProof, validEdits map[FixEditProof]str
 	}
 	byDialogue := dialogueEditsByIndex(b.beforeDoc, edits)
 	affected := affectedDialogues(b.beforeDoc, edits, byDialogue)
-	afterSource := ass.ParseSource(afterDoc.Text)
+	// Dialogue-text edits leave the Style fields untouched. When every target
+	// reads the affected dialogues at the same layout as the default view, the
+	// edited default document is already the profile's after document;
+	// preparing a full after view would repeat the whole-document projection
+	// for no new information.
+	dialogueOnly := !hasStyleFieldEdits(edits)
+	if dialogueOnly {
+		for _, profile := range b.profiles {
+			prep := b.prep(profile)
+			for _, dialogueIndex := range affected {
+				base := b.beforeDoc.Dialogues[dialogueIndex]
+				entry, ok := prep.beforeDialogue(base.Line)
+				if !ok || entry.dialogue.TextStart != base.TextStart ||
+					entry.dialogue.Text != base.Text || entry.dialogue.Style != base.Style {
+					dialogueOnly = false
+					break
+				}
+			}
+			if !dialogueOnly {
+				break
+			}
+		}
+	}
+	var afterSource ass.Parsed
+	if !dialogueOnly {
+		afterSource = ass.ParseSource(afterDoc.Text)
+	}
 	for _, profile := range b.profiles {
 		prep := b.prep(profile)
-		profileAfter, err := viewForDocument(context.Background(), profile, afterSource, afterDoc)
-		if err != nil {
-			return nil, err
-		}
-		if len(b.beforeDoc.Lines) == 0 {
-			profileAfter.Document = afterDoc
-		}
-		if !reflect.DeepEqual(prep.styles, semantic.StyleStatesByName(profileAfter.StyleFields)) {
-			return nil, fmt.Errorf("%s edit changes interpreted Style state", profile.Kind())
+		var profileAfter renderer.View
+		if dialogueOnly {
+			profileAfter = renderer.View{Profile: profile, Document: afterDoc}
+		} else {
+			profileAfter, err = viewForDocument(context.Background(), profile, afterSource, afterDoc)
+			if err != nil {
+				return nil, err
+			}
+			if len(b.beforeDoc.Lines) == 0 {
+				profileAfter.Document = afterDoc
+			}
+			if !reflect.DeepEqual(prep.styles, semantic.StyleStatesByName(profileAfter.StyleFields)) {
+				return nil, fmt.Errorf("%s edit changes interpreted Style state", profile.Kind())
+			}
 		}
 		profileStyleEvidence, err := verifyStyleIntegerEdits(prep.view.Document, profileAfter.Document, edits)
 		if err != nil {
