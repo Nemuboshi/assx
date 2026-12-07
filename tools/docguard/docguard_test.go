@@ -505,8 +505,8 @@ func TestCIFuzzTargetsCoverEveryFuzzFunction(t *testing.T) {
 		t.Fatal("no fuzz targets found")
 	}
 	for _, target := range targets {
-		if got := strings.Count(ci, "name: "+target); got < 2 {
-			t.Errorf("fuzz target %s appears %d times in CI; want a PR and a nightly entry", target, got)
+		if got := strings.Count(ci, "name: "+target); got < 3 {
+			t.Errorf("fuzz target %s appears %d times in CI; want PR, nightly, and weekly entries", target, got)
 		}
 	}
 	if !strings.Contains(ci, "go test -race ./...") {

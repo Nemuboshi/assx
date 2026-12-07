@@ -5,8 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
   schedule:
-    # 02:00 Asia/Shanghai. Nightly fuzz runs the long form of the PR targets.
+    # 02:00 Asia/Shanghai. Nightly fuzz runs 10 minutes per target.
     - cron: '0 18 * * *'
+    # 02:00 Sunday Asia/Shanghai. Weekly fuzz runs 60 minutes per target.
+    - cron: '0 18 * * 0'
 
 permissions:
   contents: read
@@ -248,5 +250,51 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: fuzz-nightly-${{ matrix.target.name }}
+          path: '**/testdata/fuzz'
+          if-no-files-found: ignore
+
+  fuzz-weekly:
+    if: github.event.schedule == '0 18 * * 0' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - package: ./internal/ass
+            name: FuzzDecodeSource
+          - package: ./internal/ass
+            name: FuzzRecognizeParsed
+          - package: ./internal/ass
+            name: FuzzConcreteDialogueSourceCoverage
+          - package: ./internal/ass
+            name: FuzzConcreteDocumentLineCoverage
+          - package: ./internal/lsp
+            name: FuzzFrameReader
+          - package: ./internal/ass/renderer
+            name: FuzzProfileResolve
+          - package: ./internal/semantic
+            name: FuzzEvaluateResolved
+          - package: ./internal/edit
+            name: FuzzEditApply
+          - package: ./internal/lint
+            name: FuzzLintAnalyzeDocument
+          - package: ./internal/lint
+            name: FuzzProofBatchBuild
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Fuzz ${{ matrix.target.name }}
+        run: go test ${{ matrix.target.package }} -run '^$' -fuzz '^${{ matrix.target.name }}$' -fuzztime=60m -parallel=2 -timeout=70m
+      - name: Record elapsed
+        if: always()
+        run: printf '`%s` finished at %s with `-fuzztime=60m`\n' '${{ matrix.target.name }}' "$(date -u +%FT%TZ)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload fuzz corpus
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-weekly-${{ matrix.target.name }}
           path: '**/testdata/fuzz'
           if-no-files-found: ignore

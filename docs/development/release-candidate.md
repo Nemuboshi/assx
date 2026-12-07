@@ -40,11 +40,16 @@ Measured at `86c0060`. This is a packaging and evidence candidate, not a publish
 
 ## Fuzz and defects
 
-- Seven new targets and three existing targets run in the PR and nightly jobs.
-- Accumulated fuzz time is about 4.8 target-hours. At most 33 minutes ran on a single target, so the one-CPU-hour-per-target gate in #4 is still open (#11).
-- One product defect: #9, a reversed diagnostic span for a whitespace-only Style field. Fixed in `9ea3e06`; two regression tests; nightly re-run passed.
+- Ten targets run in the PR, nightly, and weekly jobs. PR is 30 seconds per
+  target, nightly is 10 minutes, and weekly is 60 minutes.
+- The one-hour campaign in [fuzz-campaign.md](fuzz-campaign.md) ran 10 targets
+  for 3,600 seconds each: 241,900,019 executions, 1,234 new interesting inputs,
+  0 crashes, and 0 stored corpus files. Every target now has at least 1 hour.
+- One product defect: #9, a reversed diagnostic span for a whitespace-only
+  Style field. Fixed in `9ea3e06`; two regression tests; nightly re-run passed.
 - 0 P0, 0 open P1, 1 fixed P2. No panic and no incorrect SafeFix authorization.
-- Defect rate in this window: about 0.2 per target-hour.
+- Defect rate in this window: 1 P2 in about 14.8 target-hours, about 0.07 per
+  target-hour.
 
 ## Linters
 
@@ -82,6 +87,7 @@ Built with `-trimpath -ldflags "-s -w -X main.version=v0.1.0-rc.1"` and
 ## Residual risks
 
 - Windows startup is 60 ms p95, above the 40 ms gate (#10).
-- The one-CPU-hour fuzz gate is not met (#11).
+- The weekly CI job has not run on GitHub yet; the local one-hour campaign
+  passed every target.
 - `internal/report/plain` lacks a direct test.
 - The generated-matrix commands have low coverage by design; they are checked by `-check` in CI.
