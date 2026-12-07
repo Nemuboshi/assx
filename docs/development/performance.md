@@ -113,12 +113,12 @@ no fixed performance threshold: shared CI runners are noisy.
 The baseline file header records the measured commit, date, sample count, and
 command. The file name carries the short commit and the OS/architecture.
 
-- Raw benchstat input: [baseline-2a83405-windows-amd64.txt](baseline-2a83405-windows-amd64.txt)
+- Raw benchstat input: [baseline-27f6637-windows-amd64.txt](baseline-27f6637-windows-amd64.txt)
 - Environment: Windows/amd64, Go 1.27.4
 - Sample settings: `-benchmem -benchtime=250ms -count=1`, five fresh processes
 - Evidence contract: [the evidence contract](../rules/verification.md)
 
-The baseline was measured at `2a83405`. The `cand/op` metric is measurement-only:
+The baseline was measured at `27f6637`. The `cand/op` metric is measurement-only:
 it adds one pass over the discovery findings to count candidates and no second
 analysis.
 
