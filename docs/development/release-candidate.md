@@ -1,0 +1,87 @@
+# Release candidate v0.1.0-rc.1
+
+Measured at `86c0060`. This is a packaging and evidence candidate, not a published release. The 10k Analyze allocation is stable at 249.1 MB. The five-sample time median is 329 ms on this loaded host; the same code measured 277 ms in the Week 3 baseline. Timing is noisy on this machine; allocation is not.
+
+## Gates
+
+| Gate | Result |
+| --- | --- |
+| 10k Analyze | 249.1 MB, 329 ms, 1.10M allocs, 1776 candidates |
+| 1k CLI JSON p95 | 130 ms on Windows, 94 ms on Linux; budget 150 ms |
+| Startup | Linux median 32 ms; Windows p95 60 ms. The 40 ms Windows target is #10 |
+| Coverage | See the table below |
+| Fuzz | About 4.8 target-hours; 1 P2 defect; 0 panics |
+| Race | `go test -race ./...` passes |
+| Linters | 11 enabled, 0 issues |
+| Dead code | `deadcode -test ./...` is empty |
+
+## Coverage
+
+| Package | Coverage |
+| --- | ---: |
+| `internal/analysis` | 93.5% |
+| `internal/ass` | 91.2% |
+| `internal/ass/renderer` | 82.2% |
+| `internal/edit` | 94.4% |
+| `internal/fontcheck` | 81.8% |
+| `internal/fontreport` | 91.4% |
+| `internal/lint` | 90.3% |
+| `internal/lintreport` | 97.5% |
+| `internal/lsp` | 82.2% |
+| `internal/perftest` | 91.0% |
+| `internal/report/pretty` | 85.4% |
+| `internal/semantic` | 90.0% |
+| `internal/sourcepos` | 98.5% |
+| `cmd/assx` | 72.6% |
+| `internal/report/plain` | 0.0% |
+| `tools/commitmsg` | 68.4% |
+
+`internal/report/plain` has no direct test. The CLI tests exercise its output indirectly, so the number understates the path; a direct test is a follow-up.
+
+## Fuzz and defects
+
+- Seven new targets and three existing targets run in the PR and nightly jobs.
+- Accumulated fuzz time is about 4.8 target-hours. At most 33 minutes ran on a single target, so the one-CPU-hour-per-target gate in #4 is still open (#11).
+- One product defect: #9, a reversed diagnostic span for a whitespace-only Style field. Fixed in `9ea3e06`; two regression tests; nightly re-run passed.
+- 0 P0, 0 open P1, 1 fixed P2. No panic and no incorrect SafeFix authorization.
+- Defect rate in this window: about 0.2 per target-hour.
+
+## Linters
+
+Eleven linters are enabled: `copyloopvar`, `errcheck`, `errorlint`,
+`exhaustive`, `gocritic`, `govet`, `ineffassign`, `misspell`, `nilerr`,
+`staticcheck`, and `unused`. The expanded set reported 45 issues; all are
+fixed or, for four LSP notification paths and two catalog walk paths, annotated
+with `//nolint:nilerr` and a reason. `TestHardeningLintersEnabled` pins the set.
+
+## Dead code and wrappers
+
+Removed:
+
+- `ass.Dialogue.Field`: the renderer `Dialogue.Field` is the live one.
+- `renderer.HasFormatName`: an unused wrapper over `ass.HasFormatName`.
+- `analyzeUndefinedStyleReferencesForRenderer`: a one-caller wrapper over `analyzeStyleReferences`.
+
+The remaining one-call helpers are context variants, public per-renderer entry
+points, or benchmark seams. `proofBuilder` stays because the proof benchmarks
+replace it.
+
+## Binaries
+
+Built with `-trimpath -ldflags "-s -w -X main.version=v0.1.0-rc.1"` and
+`CGO_ENABLED=0`.
+
+| Target | Bytes | SHA-256 |
+| --- | ---: | --- |
+| windows/amd64 | 6,074,368 | `5ba2c69401f7d7eac454a9c772ee9ef0bb0e6331c96c45c704bf0751a8e163d4` |
+| linux/amd64 | 5,845,152 | `bba36508c9b53ec32e9c929cdcab1e214204abdd3bb584f5059d981e2ba53b00` |
+| darwin/arm64 | 5,456,386 | `bf662f78c3a7b13a735fd80688c3a4e8bd38de54254e32f07e149c4fd30f7f0e` |
+
+`assx --version` prints `assx v0.1.0-rc.1` on the Windows binary.
+
+## Residual risks
+
+- Windows startup is 60 ms p95, above the 40 ms gate (#10).
+- The one-CPU-hour fuzz gate is not met (#11).
+- `internal/report/plain` lacks a direct test.
+- The generated-matrix commands have low coverage by design; they are checked by `-check` in CI.

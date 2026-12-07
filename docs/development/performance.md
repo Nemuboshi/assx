@@ -113,12 +113,12 @@ no fixed performance threshold: shared CI runners are noisy.
 The baseline file header records the measured commit, date, sample count, and
 command. The file name carries the short commit and the OS/architecture.
 
-- Raw benchstat input: [baseline-27f6637-windows-amd64.txt](baseline-27f6637-windows-amd64.txt)
+- Raw benchstat input: [baseline-86c0060-windows-amd64.txt](baseline-86c0060-windows-amd64.txt)
 - Environment: Windows/amd64, Go 1.27.4
 - Sample settings: `-benchmem -benchtime=250ms -count=1`, five fresh processes
 - Evidence contract: [the evidence contract](../rules/verification.md)
 
-The baseline was measured at `27f6637`. The `cand/op` metric is measurement-only:
+The baseline was measured at `86c0060`. The `cand/op` metric is measurement-only:
 it adds one pass over the discovery findings to count candidates and no second
 analysis.
 
@@ -142,4 +142,7 @@ tests because shared runners are noisy.
 The 40 ms startup goal is met on Linux at the median (34 ms). Windows process
 creation and image scanning push the p95 to 60 ms. The budget records the
 platform difference instead of forcing one number onto both.
+
+The v0.1.0-rc.1 numbers are in [release-candidate.md](release-candidate.md).
+The Rust decision is in [rust-decision.md](rust-decision.md).
 

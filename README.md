@@ -64,7 +64,8 @@ go build -o dist/assx ./cmd/assx
 ### Static analysis
 
 Use `golangci-lint` v2.14.0 with [.golangci.yml](.golangci.yml). It scans the
-entire Go module, including tests, with `errcheck`, `govet`, `ineffassign`,
+entire Go module, including tests, with `copyloopvar`, `errcheck`, `errorlint`,
+`exhaustive`, `gocritic`, `govet`, `ineffassign`, `misspell`, `nilerr`,
 `staticcheck`, and `unused`. Local hooks and CI share this configuration and
 report findings without applying automatic fixes.
 
