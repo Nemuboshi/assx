@@ -205,6 +205,11 @@ func parseStyleFields(content string, offset, line int, format []string) []Style
 		value := strings.TrimSpace(raw)
 		start := offset + bodyStart + fieldStart + leading
 		end := offset + bodyStart + fieldStart + len(strings.TrimRight(raw, " \t"))
+		if end < start {
+			// An all-whitespace field has an empty value. Keep its span
+			// zero-width at the value position instead of reversing it.
+			end = start
+		}
 		if name == "name" {
 			styleName = value
 		}
