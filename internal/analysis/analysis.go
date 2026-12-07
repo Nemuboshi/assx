@@ -112,10 +112,14 @@ func (r *Result) Source() ass.Parsed { return r.source }
 // PrimaryView returns the primary renderer view for reports.
 func (r *Result) PrimaryView() renderer.View { return r.primaryView }
 
-// Findings returns copied findings in report order. Mutating a result never
-// changes result state.
+// Findings returns copied findings in report order. Mutating a returned
+// finding never changes result state.
 func (r *Result) Findings() []Finding {
-	return slices.Clone(r.findings)
+	out := make([]Finding, len(r.findings))
+	for i := range r.findings {
+		out[i] = cloneFinding(r.findings[i])
+	}
+	return out
 }
 
 // ProveFixes proves the requested candidate findings as one batch and
@@ -152,7 +156,7 @@ func (r *Result) Diagnostics(ctx context.Context) ([]lint.Diagnostic, error) {
 	for i, finding := range out {
 		diagnostics[i] = finding.Diagnostic
 	}
-	return diagnostics, nil
+	return cloneReturnedDiagnostics(diagnostics), nil
 }
 
 // handles maps finding IDs to session candidate handles. A nil ids list
