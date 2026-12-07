@@ -438,6 +438,7 @@ func TestPerformanceBaselineContract(t *testing.T) {
 // ParseConcreteDialogue is the only dialogue parser exported by internal/ass.
 func TestDialogueParserIsUnique(t *testing.T) {
 	root := repoRoot(t)
+	dialogueParser := regexp.MustCompile(`^Parse.*Dialogue$`)
 	var found []string
 	fset := token.NewFileSet()
 	entries, err := os.ReadDir(filepath.Join(root, "internal", "ass"))
@@ -458,7 +459,7 @@ func TestDialogueParserIsUnique(t *testing.T) {
 			if !ok || fn.Recv != nil || fn.Name == nil || !ast.IsExported(fn.Name.Name) {
 				continue
 			}
-			if matched, _ := regexp.MatchString(`^Parse.*Dialogue$`, fn.Name.Name); matched {
+			if dialogueParser.MatchString(fn.Name.Name) {
 				found = append(found, fn.Name.Name)
 			}
 		}
