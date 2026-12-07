@@ -73,7 +73,7 @@ func TestStyleEditWorkloadProvesDocumentWide(t *testing.T) {
 // revokes exactly its three candidates. Larger scaling sizes run inside the
 // benchmark stage guards; this test keeps the fast sizes in go test.
 func TestLateProofFailureScalesCandidates(t *testing.T) {
-	for _, count := range []int{250, 1000} {
+	for _, count := range []int{250, 400} {
 		doc := defaultDocument(benchmarkLateProofFailure(count))
 		if len(doc.Dialogues) != count {
 			t.Fatalf("late failure %d: got %d dialogues", count, len(doc.Dialogues))
@@ -100,5 +100,25 @@ func TestLateProofFailureScalesCandidates(t *testing.T) {
 		if want := 3*count - revoked; proved != want {
 			t.Fatalf("late failure %d: proved candidates=%d, want %d", count, proved, want)
 		}
+	}
+}
+
+// TestProofCandidateCapOnLargeDocuments pins the large-document bound: one
+// request proves at most maxProofCandidates SafeFixes, even when thousands of
+// candidates exist.
+func TestProofCandidateCapOnLargeDocuments(t *testing.T) {
+	doc := defaultDocument(benchmarkLateProofFailure(1000))
+	proved := 0
+	for _, diagnostic := range primaryFindings(analyzeDocumentTest(doc)) {
+		if diagnostic.Condition == IssueNoEffect && diagnostic.FixSafety == SafeFix &&
+			(diagnostic.FixProof != nil || diagnostic.FixProofRef != 0) {
+			proved++
+		}
+	}
+	if proved > maxProofCandidates {
+		t.Fatalf("proved candidates = %d, cap %d", proved, maxProofCandidates)
+	}
+	if proved == 0 {
+		t.Fatal("large document lost every proved candidate")
 	}
 }

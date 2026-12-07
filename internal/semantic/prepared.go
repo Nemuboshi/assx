@@ -47,6 +47,10 @@ func (p *PreparedDialogue) Tree() ass.ConcreteDialogue { return p.tree }
 // Profile returns the exact renderer profile used for resolution.
 func (p *PreparedDialogue) Profile() renderer.Profile { return p.profile }
 
+// OperationCount returns the number of resolved operations. Callers that
+// collect one value per operation use it to size their storage once.
+func (p *PreparedDialogue) OperationCount() int { return len(p.entries) }
+
 // EachOperation replays the emission order of renderer.Profile.WalkDialogue.
 // Results and argument slices are shared read-only state: consumers that
 // rewrite spans in place must clone first. Returning false stops the replay.

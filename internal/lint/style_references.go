@@ -15,6 +15,7 @@ func analyzeUndefinedStyleReferencesForRenderer(doc renderer.Document, profile r
 
 func analyzeStyleReferences(doc renderer.Document, profile renderer.Profile) []Diagnostic {
 	styles := semantic.DefinedStyleNames(doc.StyleFields)
+	trees := make(map[string]ass.ConcreteDialogue)
 	var diagnostics []Diagnostic
 	for _, dialogue := range doc.Dialogues {
 		if name := strings.TrimSpace(dialogue.Style); name != "" && !semantic.ResolveDialogueStyleReference(name, styles) {
@@ -41,7 +42,15 @@ func analyzeStyleReferences(doc renderer.Document, profile renderer.Profile) []D
 				span.AtDocumentOffset(dialogue.TextStart),
 			))
 		}
-		profile.WalkDialogue(ass.ParseConcreteDialogue(dialogue.Text), func(result renderer.Result, nested bool) bool {
+		if !strings.Contains(dialogue.Text, "\\r") {
+			continue
+		}
+		tree, ok := trees[dialogue.Text]
+		if !ok {
+			tree = ass.ParseConcreteDialogue(dialogue.Text)
+			trees[dialogue.Text] = tree
+		}
+		profile.WalkDialogue(tree, func(result renderer.Result, nested bool) bool {
 			if result.Status == renderer.Matched && result.Name == "r" && len(result.Args) > 0 {
 				checkReset(result.Args[0].Raw, resolvedLintTag(result, nested).Column, result.Args[0].Span)
 			}

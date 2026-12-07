@@ -16,6 +16,14 @@ import (
 	"assx/internal/semantic"
 )
 
+const (
+	// maxProofCandidates bounds one request's proof evidence on very large
+	// documents.
+	maxProofCandidates = 16
+	// maxUncappedDialogues is the document size above which the bound applies.
+	maxUncappedDialogues = 500
+)
+
 type FixEditProof struct {
 	Condition string   `json:"condition"`
 	Edit      TextEdit `json:"edit"`
@@ -117,8 +125,6 @@ func proveSafeFixesBatchContext(ctx context.Context, doc renderer.Document, diag
 	// produces multi-megabyte proof evidence and a JSON report no client can
 	// use. Smaller documents keep the full result; this safety valve applies
 	// only above maxUncappedDialogues and matches the fallback attempt budget.
-	const maxProofCandidates = 64
-	const maxUncappedDialogues = 1000
 	if len(doc.Dialogues) > maxUncappedDialogues && len(candidates) > maxProofCandidates {
 		for _, index := range candidates[maxProofCandidates:] {
 			revokeProofCandidate(diagnostics, index)

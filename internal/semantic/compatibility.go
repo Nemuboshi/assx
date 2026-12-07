@@ -137,12 +137,13 @@ func observationAt(run map[ass.ConcreteSpan]*Interpretation, span ass.ConcreteSp
 // that rewrite argument spans (the document pass) clone first.
 func observePrepared(prepared *PreparedDialogue, options EvaluationOptions) map[ass.ConcreteSpan]*Interpretation {
 	profile := prepared.Profile()
-	out := make(map[ass.ConcreteSpan]*Interpretation)
+	count := prepared.OperationCount()
+	out := make(map[ass.ConcreteSpan]*Interpretation, count)
 	prepared.EachOperation(func(r renderer.Result, _ bool) bool {
 		out[r.Source] = &Interpretation{Profile: profile, Resolution: r, Present: true}
 		return true
 	})
-	var indexSpans []ass.ConcreteSpan
+	indexSpans := make([]ass.ConcreteSpan, 0, count)
 	options.Observer = Observer{Tag: func(event TagEvent, state StateView) {
 		span := ass.ConcreteSpan{Start: event.Tag.Start, End: event.Tag.End}
 		observation := out[span]
@@ -153,14 +154,16 @@ func observePrepared(prepared *PreparedDialogue, options EvaluationOptions) map[
 		event.Tag.Children = nil
 		observation.Event = event
 		observation.ActiveStyle = state.ActiveStyle()
-		if len(event.Slots) > 0 {
-			observation.Owners = make(map[string]ass.ConcreteSpan, len(event.Slots))
-		}
+		var owners map[string]ass.ConcreteSpan
 		for _, slot := range event.Slots {
 			if owner := state.Source(slot); owner >= 0 && owner < len(indexSpans) {
-				observation.Owners[slot] = indexSpans[owner]
+				if owners == nil {
+					owners = make(map[string]ass.ConcreteSpan, len(event.Slots))
+				}
+				owners[slot] = indexSpans[owner]
 			}
 		}
+		observation.Owners = owners
 		out[span] = observation
 	}}
 	evaluatePrepared(prepared, options)
@@ -168,10 +171,13 @@ func observePrepared(prepared *PreparedDialogue, options EvaluationOptions) map[
 }
 
 func compareInterpretations(span ass.ConcreteSpan, a, b *Interpretation, lintOnly bool) []CompatibilityFinding {
-	out := make([]CompatibilityFinding, 0, 8)
+	var out []CompatibilityFinding
 	// Lint emits no equivalent observation; skip its detail string too.
 	drops := func(status CompatibilityStatus) bool { return lintOnly && status == CompatibilityEquivalent }
 	add := func(dimension string, status CompatibilityStatus, detail string, citations ...string) {
+		if out == nil {
+			out = make([]CompatibilityFinding, 0, 4)
+		}
 		sources := slices.Clone(citations)
 		sources = slices.DeleteFunc(sources, func(s string) bool { return s == "" })
 		slices.Sort(sources)
@@ -183,7 +189,6 @@ func compareInterpretations(span ass.ConcreteSpan, a, b *Interpretation, lintOnl
 		return out
 	}
 	ar, br := a.Resolution, b.Resolution
-	dispatchSources := []string{dispatchCitation(a.Profile), dispatchCitation(b.Profile)}
 	dispatch := CompatibilityEquivalent
 	if !ar.Closed || !br.Closed || a.Event.Tag.RepeatedSlashes != 0 || b.Event.Tag.RepeatedSlashes != 0 || false {
 		dispatch = CompatibilityUnresolved
@@ -193,6 +198,7 @@ func compareInterpretations(span ass.ConcreteSpan, a, b *Interpretation, lintOnl
 		dispatch = CompatibilityIgnored
 	}
 	if !drops(dispatch) {
+		dispatchSources := []string{dispatchCitation(a.Profile), dispatchCitation(b.Profile)}
 		add("dispatch", dispatch, fmt.Sprintf("%s selects %s; %s selects %s.", a.Profile.Kind(), dispatchDescription(ar), b.Profile.Kind(), dispatchDescription(br)), dispatchSources...)
 	}
 	if dispatch == CompatibilityUnresolved || dispatch == CompatibilityIgnored {

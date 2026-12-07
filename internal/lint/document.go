@@ -77,11 +77,12 @@ func analyzeDocumentForTargetsUnprovedSource(ctx context.Context, source ass.Par
 	}
 	stampPass(findings, targets.Primary, RolePrimary)
 	findings = applyResolutions(ctx, source, targets, shared, findings)
+	portabilityTrees := make(map[string]ass.ConcreteDialogue)
 	for _, dialogue := range defaultDoc.Dialogues {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		findings = append(findings, portabilityDiagnostics(dialogue, targets)...)
+		findings = append(findings, portabilityDiagnosticsCached(dialogue, targets, portabilityTrees)...)
 	}
 	tree := &source.Concrete
 	if shared != nil {

@@ -141,6 +141,15 @@ func Discover(ctx context.Context, source ass.Parsed, targets AnalysisTargets, p
 	}
 	session := &Session{id: newSessionID(), source: source, primary: primaryView, targets: targets, policy: policy}
 	session.proof = newSessionProofBatch(source, primaryView.Document, targets.Profiles(), shared.views)
+	candidateCount := 0
+	for _, diagnostic := range findings {
+		if diagnostic.FixSafety == SafeFix && len(diagnostic.Edits) > 0 {
+			candidateCount++
+		}
+	}
+	session.findings = make([]Diagnostic, 0, len(findings))
+	session.candidates = make([]Diagnostic, 0, candidateCount)
+	session.candidateOf = make([]int, 0, candidateCount)
 	for index, diagnostic := range findings {
 		if diagnostic.FixSafety != SafeFix || len(diagnostic.Edits) == 0 {
 			// Proof strips a SafeFix label without edits, as today.

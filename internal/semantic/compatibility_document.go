@@ -2,8 +2,10 @@ package semantic
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"assx/internal/ass"
@@ -16,6 +18,13 @@ import (
 // proves Style value interpretation or whole-document rendering equivalence.
 func CompareDocument(tree ass.ConcreteDocument, profiles []renderer.Profile) []CompatibilityFinding {
 	return CompareDocumentInMode(tree, profiles, ComparisonMode{})
+}
+
+type dialogueComparisonKey struct {
+	left, right int
+	text        string
+	styleLeft   string
+	styleRight  string
 }
 
 // CompareDocumentInMode is the mode-aware document comparison core.
@@ -36,13 +45,11 @@ func CompareDocumentInMode(tree ass.ConcreteDocument, profiles []renderer.Profil
 	}
 	preparations := mode.preparations()
 	layouts := make([]map[ass.ConcreteSpan]renderer.RecordLayout, len(unique))
-	runs := make([]map[ass.ConcreteSpan]*Interpretation, len(unique))
-	recordOf := make(map[ass.ConcreteSpan]ass.ConcreteSpan)
-	spans := make(map[ass.ConcreteSpan]bool)
+	stylesByProfile := make([]map[string]StyleState, len(unique))
+	spans := make(map[ass.ConcreteSpan]bool, len(tree.Lines)*2)
 	for i, p := range unique {
 		rows := mode.layoutsFor(p, tree)
 		layouts[i] = make(map[ass.ConcreteSpan]renderer.RecordLayout, len(rows))
-		runs[i] = make(map[ass.ConcreteSpan]*Interpretation)
 		var fields []renderer.StyleField
 		for _, row := range rows {
 			layouts[i][row.Source] = row
@@ -58,42 +65,9 @@ func CompareDocumentInMode(tree ass.ConcreteDocument, profiles []renderer.Profil
 				fields = append(fields, renderer.StyleField{StyleName: name, Name: column, Value: strings.TrimSpace(row.Cells[j].Raw), Line: row.Line})
 			}
 		}
-		styles := StyleStatesByName(fields)
-		for _, row := range rows {
-			if row.Kind != "dialogue" || !row.Known {
-				continue
-			}
-			text := slices.Index(row.Columns, "text")
-			if text < 0 || text >= len(row.Cells) || !row.Cells[text].Present {
-				continue
-			}
-			cell := row.Cells[text]
-			// Prepared operations belong to the dialogue text, not to the
-			// document, so equal cells under one profile resolve once.
-			observations := observePrepared(preparations.PrepareText(p, cell.Raw), EvaluationOptions{Styles: styles, DialogueStyle: layoutValue(row, "style")})
-			for span, o := range observations {
-				offset := cell.Span.Start
-				absolute := ass.ConcreteSpan{Start: span.Start + offset, End: span.End + offset}
-				recordOf[absolute] = row.Source
-				// Argument spans shift in place, so the observation must not
-				// alias the shared prepared result.
-				o.Resolution.Source = absolute
-				o.Resolution.Args = slices.Clone(o.Resolution.Args)
-				for k := range o.Resolution.Args {
-					o.Resolution.Args[k].Span.Start += offset
-					o.Resolution.Args[k].Span.End += offset
-				}
-				o.Event.Tag.Start += offset
-				o.Event.Tag.End += offset
-				for slot, owner := range o.Owners {
-					owner.Start += offset
-					owner.End += offset
-					o.Owners[slot] = owner
-				}
-				runs[i][absolute] = o
-			}
-		}
+		stylesByProfile[i] = StyleStatesByName(fields)
 	}
+
 	var out []CompatibilityFinding
 	order := make([]ass.ConcreteSpan, 0, len(spans))
 	for span := range spans {
@@ -124,14 +98,58 @@ func CompareDocumentInMode(tree ass.ConcreteDocument, profiles []renderer.Profil
 			}
 		}
 	}
-	tagSpans := make(map[ass.ConcreteSpan]bool)
-	for _, run := range runs {
-		for span := range run {
-			tagSpans[span] = true
+
+	// Operation findings depend on the dialogue text and Style, not on its
+	// absolute position. Compare each unique pair once and shift the few
+	// surviving findings to each occurrence. This keeps one global span map
+	// and one observation map per occurrence out of the document pass.
+	comparisonCache := make(map[dialogueComparisonKey][]CompatibilityFinding)
+	for _, recordSpan := range order {
+		base := layouts[0][recordSpan]
+		if base.Kind != "dialogue" || !base.Known {
+			continue
+		}
+		for i := range unique {
+			for j := i + 1; j < len(unique); j++ {
+				leftLayout, rightLayout := layouts[i][recordSpan], layouts[j][recordSpan]
+				if !textCellsComparable(leftLayout, rightLayout) {
+					continue
+				}
+				cell, ok := textCell(leftLayout)
+				if !ok {
+					continue
+				}
+				key := dialogueComparisonKey{
+					left: i, right: j, text: cell.Raw,
+					styleLeft: layoutValue(leftLayout, "style"), styleRight: layoutValue(rightLayout, "style"),
+				}
+				findings, cached := comparisonCache[key]
+				if !cached {
+					findings = compareDocumentDialogue(unique[i], unique[j], stylesByProfile[i], stylesByProfile[j], preparations, key, mode.LintOnly)
+					comparisonCache[key] = findings
+				}
+				for _, finding := range findings {
+					out = append(out, shiftFinding(finding, cell.Span.Start))
+				}
+			}
 		}
 	}
-	order = order[:0]
-	for span := range tagSpans {
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Source.Start < out[j].Source.Start })
+	return out
+}
+
+func compareDocumentDialogue(left, right renderer.Profile, leftStyles, rightStyles map[string]StyleState, preparations *DialoguePreparations, key dialogueComparisonKey, lintOnly bool) []CompatibilityFinding {
+	leftObservations := observePrepared(preparations.PrepareText(left, key.text), EvaluationOptions{Styles: leftStyles, DialogueStyle: key.styleLeft})
+	rightObservations := observePrepared(preparations.PrepareText(right, key.text), EvaluationOptions{Styles: rightStyles, DialogueStyle: key.styleRight})
+	spans := make(map[ass.ConcreteSpan]bool, len(leftObservations)+len(rightObservations))
+	for span := range leftObservations {
+		spans[span] = true
+	}
+	for span := range rightObservations {
+		spans[span] = true
+	}
+	order := make([]ass.ConcreteSpan, 0, len(spans))
+	for span := range spans {
 		order = append(order, span)
 	}
 	sort.Slice(order, func(i, j int) bool {
@@ -140,23 +158,64 @@ func CompareDocumentInMode(tree ass.ConcreteDocument, profiles []renderer.Profil
 		}
 		return order[i].Start < order[j].Start
 	})
+	var out []CompatibilityFinding
 	for _, span := range order {
-		record := recordOf[span]
-		for i := range unique {
-			for j := i + 1; j < len(unique); j++ {
-				// Different Text spans mean the two streams read different
-				// bytes, so a per-tag comparison has no common text. The
-				// record layout finding states that condition.
-				if !textCellsComparable(layouts[i][record], layouts[j][record]) {
-					continue
-				}
-				a, b := observationAt(runs[i], span, unique[i]), observationAt(runs[j], span, unique[j])
-				out = append(out, compareInterpretations(span, a, b, mode.LintOnly)...)
-			}
+		out = append(out, compareInterpretations(span,
+			observationAt(leftObservations, span, left),
+			observationAt(rightObservations, span, right), lintOnly)...)
+	}
+	return out
+}
+
+func shiftFinding(finding CompatibilityFinding, offset int) CompatibilityFinding {
+	finding.Source.Start += offset
+	finding.Source.End += offset
+	finding.Detail = shiftDetail(finding.Detail, offset)
+	finding.Left = shiftInterpretation(finding.Left, offset)
+	finding.Right = shiftInterpretation(finding.Right, offset)
+	return finding
+}
+
+var detailSpanPattern = regexp.MustCompile(`\[(\d+),(\d+)\)`)
+
+// shiftDetail rewrites the absolute byte spans embedded in a comparison
+// detail. The cached comparison runs at offset zero, so every reported span
+// needs the occurrence offset before it reaches a diagnostic.
+func shiftDetail(detail string, offset int) string {
+	return detailSpanPattern.ReplaceAllStringFunc(detail, func(match string) string {
+		parts := detailSpanPattern.FindStringSubmatch(match)
+		start, _ := strconv.Atoi(parts[1])
+		end, _ := strconv.Atoi(parts[2])
+		return fmt.Sprintf("[%d,%d)", start+offset, end+offset)
+	})
+}
+
+func shiftInterpretation(interpretation *Interpretation, offset int) *Interpretation {
+	if interpretation == nil {
+		return nil
+	}
+	shifted := *interpretation
+	shifted.Resolution.Source.Start += offset
+	shifted.Resolution.Source.End += offset
+	shifted.Resolution.Args = slices.Clone(interpretation.Resolution.Args)
+	for i := range shifted.Resolution.Args {
+		shifted.Resolution.Args[i].Span.Start += offset
+		shifted.Resolution.Args[i].Span.End += offset
+	}
+	shifted.Event = interpretation.Event
+	shifted.Event.Tag.Start += offset
+	shifted.Event.Tag.End += offset
+	if interpretation.Owners == nil {
+		shifted.Owners = nil
+	} else {
+		shifted.Owners = make(map[string]ass.ConcreteSpan, len(interpretation.Owners))
+		for slot, owner := range interpretation.Owners {
+			owner.Start += offset
+			owner.End += offset
+			shifted.Owners[slot] = owner
 		}
 	}
-	sort.SliceStable(out, func(i, j int) bool { return out[i].Source.Start < out[j].Source.Start })
-	return out
+	return &shifted
 }
 
 // textCell returns the cell that this renderer reads as Text.
@@ -183,6 +242,7 @@ func layoutValue(row renderer.RecordLayout, name string) string {
 	}
 	return strings.TrimSpace(row.Cells[index].Raw)
 }
+
 func layoutDescription(row renderer.RecordLayout) string {
 	if !row.Known {
 		return "unresolved record dialect or framing"

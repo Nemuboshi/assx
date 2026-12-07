@@ -124,10 +124,16 @@ type resolvedEntry struct {
 // renderer.Profile.WalkDialogue emission order.
 func resolveOperations(tree ass.ConcreteDialogue, profile renderer.Profile, collectEntries bool) (map[int]resolvedOperation, []resolvedEntry) {
 	source := tree.Source
-	operations := make(map[int]resolvedOperation)
+	operationCount := 0
+	for _, node := range tree.Nodes {
+		if node.Block != nil {
+			operationCount += len(node.Block.Items)
+		}
+	}
+	operations := make(map[int]resolvedOperation, operationCount)
 	var out []resolvedEntry
 	if collectEntries {
-		out = []resolvedEntry{}
+		out = make([]resolvedEntry, 0, operationCount)
 	}
 	type pending struct {
 		expr   ass.ConcreteExpression
@@ -156,6 +162,9 @@ func resolveOperations(tree ass.ConcreteDialogue, profile renderer.Profile, coll
 					End: result.Source.End, SlashStart: current.expr.SlashSpan.Start,
 					Column: current.expr.HeadSpan.Start + 1,
 					Paren:  current.expr.Parenthesized, InTransition: current.nested,
+				}
+				if len(result.Args) > 0 {
+					tag.Args = make([]string, 0, len(result.Args))
 				}
 				if length := current.expr.SlashSpan.End - current.expr.SlashSpan.Start; length > 1 {
 					tag.RepeatedSlashes = length - 1
