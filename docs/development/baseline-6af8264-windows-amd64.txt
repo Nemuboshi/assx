@@ -1,0 +1,529 @@
+# commit: 6af8264d836032e07c3b1e0e71cc39f1dd68b52c
+# measured: 2026-12-07
+# samples: 5
+# command: go test ./internal/ass ./internal/ass/renderer ./internal/semantic ./internal/lint -run '^$' -bench 'Benchmark(ParseSourceFixtures|DefaultDocumentFixtures|ParseConcreteDialogueFixtures|DiscoveryFixtures|SessionDiscovery|EvaluateDialogue|AnalyzeDocumentFixtures|ParseAndAnalyzeDocumentFixtures)$' -benchmem -benchtime=250ms -count=1, five fresh processes
+goos: windows
+goarch: amd64
+pkg: assx/internal/ass
+cpu: Intel(R) Core(TM) 7 240H
+BenchmarkParseSourceFixtures/dialogue-16         	    7836	     61897 ns/op	 155.24 MB/s	   69632 B/op	     634 allocs/op
+BenchmarkParseSourceFixtures/typesetting-16      	    9675	     39005 ns/op	 162.67 MB/s	   36736 B/op	     345 allocs/op
+BenchmarkParseSourceFixtures/drawing-16          	   12357	     28096 ns/op	 178.43 MB/s	   31232 B/op	     249 allocs/op
+BenchmarkParseSourceFixtures/transforms-16       	   10000	     32698 ns/op	 205.06 MB/s	   37760 B/op	     349 allocs/op
+BenchmarkParseSourceFixtures/long_10000-16       	      45	   5656733 ns/op	 189.37 MB/s	 9690255 B/op	   60246 allocs/op
+BenchmarkParseSourceFixtures/scaling_250-16      	    1884	    166643 ns/op	 220.89 MB/s	  160496 B/op	    1579 allocs/op
+BenchmarkParseSourceFixtures/scaling_1000-16     	     440	   1065298 ns/op	 135.80 MB/s	  769986 B/op	    6143 allocs/op
+BenchmarkParseSourceFixtures/scaling_4000-16     	      52	   7625273 ns/op	  76.39 MB/s	 3378439 B/op	   24417 allocs/op
+BenchmarkParseSourceFixtures/scaling_10000-16    	      18	  18335250 ns/op	  79.34 MB/s	 9872523 B/op	   60958 allocs/op
+PASS
+ok  	assx/internal/ass	4.149s
+goos: windows
+goarch: amd64
+pkg: assx/internal/ass/renderer
+cpu: Intel(R) Core(TM) 7 240H
+BenchmarkParseConcreteDialogueFixtures/dialogue-16         	   37233	      7334 ns/op	 517.56 MB/s	    4608 B/op	      96 allocs/op
+BenchmarkParseConcreteDialogueFixtures/typesetting-16      	    3364	     82447 ns/op	  37.75 MB/s	   86593 B/op	     744 allocs/op
+BenchmarkParseConcreteDialogueFixtures/drawing-16          	   10000	     46260 ns/op	  56.72 MB/s	   47552 B/op	     436 allocs/op
+BenchmarkParseConcreteDialogueFixtures/transforms-16       	    4776	     75956 ns/op	  47.13 MB/s	   55904 B/op	     668 allocs/op
+BenchmarkParseConcreteDialogueFixtures/long_10000-16       	      46	   8234846 ns/op	  70.90 MB/s	 8656413 B/op	   86376 allocs/op
+BenchmarkParseConcreteDialogueFixtures/scaling_250-16      	     807	    489620 ns/op	  47.27 MB/s	  623472 B/op	    5204 allocs/op
+BenchmarkParseConcreteDialogueFixtures/scaling_1000-16     	     154	   2116645 ns/op	  43.82 MB/s	 2508448 B/op	   20927 allocs/op
+BenchmarkParseConcreteDialogueFixtures/scaling_4000-16     	      36	   7604867 ns/op	  49.65 MB/s	10331710 B/op	   86258 allocs/op
+BenchmarkParseConcreteDialogueFixtures/scaling_10000-16    	      16	  36900312 ns/op	  25.58 MB/s	25822040 B/op	  215672 allocs/op
+BenchmarkDefaultDocumentFixtures/dialogue-16               	     846	    352306 ns/op	  27.27 MB/s	  252240 B/op	     771 allocs/op
+BenchmarkDefaultDocumentFixtures/typesetting-16            	    1927	    209681 ns/op	  30.26 MB/s	  146192 B/op	     433 allocs/op
+BenchmarkDefaultDocumentFixtures/drawing-16                	    2647	    136226 ns/op	  36.80 MB/s	  110544 B/op	     320 allocs/op
+BenchmarkDefaultDocumentFixtures/transforms-16             	    2263	    259564 ns/op	  25.83 MB/s	  146512 B/op	     433 allocs/op
+BenchmarkDefaultDocumentFixtures/long_10000-16             	       8	  56778188 ns/op	  18.87 MB/s	24005466 B/op	   70121 allocs/op
+BenchmarkDefaultDocumentFixtures/scaling_250-16            	     387	    957043 ns/op	  38.46 MB/s	  579904 B/op	    1851 allocs/op
+BenchmarkDefaultDocumentFixtures/scaling_1000-16           	      70	   6390271 ns/op	  22.64 MB/s	 2173394 B/op	    7105 allocs/op
+BenchmarkDefaultDocumentFixtures/scaling_4000-16           	      25	  16514800 ns/op	  35.27 MB/s	 9586037 B/op	   28114 allocs/op
+BenchmarkDefaultDocumentFixtures/scaling_10000-16          	      12	  50364467 ns/op	  28.88 MB/s	24399576 B/op	   70121 allocs/op
+PASS
+ok  	assx/internal/ass/renderer	8.393s
+goos: windows
+goarch: amd64
+pkg: assx/internal/semantic
+cpu: Intel(R) Core(TM) 7 240H
+BenchmarkEvaluateDialogue/dialogue-16         	  427203	       693.4 ns/op	5474.76 MB/s	         0 cand/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluateDialogue/typesetting-16      	     307	    877817 ns/op	   3.55 MB/s	         0 cand/op	  514786 B/op	    3600 allocs/op
+BenchmarkEvaluateDialogue/drawing-16          	     691	    403219 ns/op	   6.51 MB/s	         0 cand/op	  273833 B/op	    1820 allocs/op
+BenchmarkEvaluateDialogue/transforms-16       	     211	   1440071 ns/op	   2.49 MB/s	         0 cand/op	  603972 B/op	    4716 allocs/op
+BenchmarkEvaluateDialogue/long_10000-16       	       2	 127019950 ns/op	   4.60 MB/s	         0 cand/op	61790820 B/op	  449588 allocs/op
+BenchmarkEvaluateDialogue/scaling_250-16      	      52	   5290017 ns/op	   4.37 MB/s	       500.0 cand/op	 4173704 B/op	   29076 allocs/op
+BenchmarkEvaluateDialogue/scaling_1000-16     	      18	  27360328 ns/op	   3.39 MB/s	      2000 cand/op	16760980 B/op	  116761 allocs/op
+BenchmarkEvaluateDialogue/scaling_4000-16     	       3	  92129267 ns/op	   4.10 MB/s	      8000 cand/op	68850386 B/op	  479597 allocs/op
+BenchmarkEvaluateDialogue/scaling_10000-16    	       1	 551791100 ns/op	   1.71 MB/s	     20000 cand/op	172238400 B/op	 1200377 allocs/op
+PASS
+ok  	assx/internal/semantic	3.758s
+goos: windows
+goarch: amd64
+pkg: assx/internal/lint
+cpu: Intel(R) Core(TM) 7 240H
+BenchmarkAnalyzeDocumentFixtures/dialogue-16   	     199	   1779015 ns/op	   5.40 MB/s	         0 cand/op	 1380706 B/op	    5584 allocs/op
+BenchmarkAnalyzeDocumentFixtures/typesetting-16         	      24	  16478188 ns/op	   0.39 MB/s	        16.00 cand/op	10203864 B/op	   40902 allocs/op
+BenchmarkAnalyzeDocumentFixtures/drawing-16             	      66	   4995100 ns/op	   1.00 MB/s	         8.000 cand/op	 3902499 B/op	   17734 allocs/op
+BenchmarkAnalyzeDocumentFixtures/transforms-16          	      66	   5354502 ns/op	   1.25 MB/s	        16.00 cand/op	 3370970 B/op	   17260 allocs/op
+BenchmarkAnalyzeDocumentFixtures/long_10000-16          	       1	 349428700 ns/op	   3.07 MB/s	      1776 cand/op	249038184 B/op	 1101125 allocs/op
+BenchmarkAnalyzeDocumentFixtures/scaling_250-16         	       2	 208698450 ns/op	   0.18 MB/s	       480.0 cand/op	134529972 B/op	  500801 allocs/op
+BenchmarkAnalyzeDocumentFixtures/scaling_1000-16        	       4	 136741975 ns/op	   1.06 MB/s	      1924 cand/op	51062226 B/op	  255331 allocs/op
+BenchmarkAnalyzeDocumentFixtures/scaling_4000-16        	       1	 743106100 ns/op	   0.78 MB/s	      7647 cand/op	195953288 B/op	  927278 allocs/op
+BenchmarkAnalyzeDocumentFixtures/scaling_10000-16       	       1	1670304800 ns/op	   0.87 MB/s	     19136 cand/op	471453152 B/op	 2262130 allocs/op
+BenchmarkAnalyzeDocumentFixtures/late_candidate_failure_250-16         	       1	 296113900 ns/op	   0.09 MB/s	       750.0 cand/op	125586528 B/op	  486923 allocs/op
+BenchmarkAnalyzeDocumentFixtures/late_candidate_failure_1000-16        	       2	 220327200 ns/op	   0.48 MB/s	      3000 cand/op	89561100 B/op	  429198 allocs/op
+BenchmarkAnalyzeDocumentFixtures/late_candidate_failure_4000-16        	       1	 647483600 ns/op	   0.65 MB/s	     12000 cand/op	363755536 B/op	 1683681 allocs/op
+BenchmarkAnalyzeDocumentFixtures/late_candidate_failure_10000-16       	       1	1842857600 ns/op	   0.57 MB/s	     30000 cand/op	915319472 B/op	 4192553 allocs/op
+BenchmarkAnalyzeDocumentFixtures/style_edit_proof_250-16               	       1	 322679900 ns/op	   0.08 MB/s	       751.0 cand/op	126815544 B/op	  492600 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/dialogue-16                   	      78	   5284782 ns/op	   1.82 MB/s	 2455748 B/op	   10971 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/typesetting-16                	       7	  50110471 ns/op	   0.13 MB/s	12542436 B/op	   53208 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/drawing-16                    	      15	  17341847 ns/op	   0.29 MB/s	 5288586 B/op	   25067 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/transforms-16                 	      19	  21092153 ns/op	   0.32 MB/s	 5927777 B/op	   32559 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/long_10000-16                 	       1	1477198800 ns/op	   0.73 MB/s	591934776 B/op	 2866710 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/scaling_250-16                	       1	 352121900 ns/op	   0.10 MB/s	152442184 B/op	  589453 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/scaling_1000-16               	       1	 287330500 ns/op	   0.50 MB/s	122603344 B/op	  606415 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/scaling_4000-16               	       1	1334815300 ns/op	   0.44 MB/s	493241016 B/op	 2361907 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/scaling_10000-16              	       1	3046915200 ns/op	   0.48 MB/s	1218940456 B/op	 5849382 allocs/op
+BenchmarkSessionDiscovery/dialogue-16                                  	     100	   3179130 ns/op	   3.02 MB/s	         0 cand/op	 1369831 B/op	    5573 allocs/op
+BenchmarkSessionDiscovery/typesetting-16                               	      50	   7419064 ns/op	   0.86 MB/s	        16.00 cand/op	 1775628 B/op	   10612 allocs/op
+BenchmarkSessionDiscovery/drawing-16                                   	      68	   4861696 ns/op	   1.03 MB/s	         8.000 cand/op	 1492428 B/op	    8272 allocs/op
+BenchmarkSessionDiscovery/transforms-16                                	      56	   7947861 ns/op	   0.84 MB/s	        16.00 cand/op	 2370430 B/op	   13303 allocs/op
+BenchmarkSessionDiscovery/long_10000-16                                	       1	 723910700 ns/op	   1.48 MB/s	      1776 cand/op	218091128 B/op	 1046629 allocs/op
+BenchmarkSessionDiscovery/scaling_250-16                               	       8	  38816975 ns/op	   0.95 MB/s	       480.0 cand/op	13219091 B/op	   71172 allocs/op
+BenchmarkSessionDiscovery/scaling_1000-16                              	       3	 134315333 ns/op	   1.08 MB/s	      1924 cand/op	40112752 B/op	  217643 allocs/op
+BenchmarkSessionDiscovery/scaling_4000-16                              	       1	 537416400 ns/op	   1.08 MB/s	      7647 cand/op	163268984 B/op	  822950 allocs/op
+BenchmarkSessionDiscovery/scaling_10000-16                             	       1	1243905000 ns/op	   1.17 MB/s	     19136 cand/op	397037936 B/op	 2024174 allocs/op
+BenchmarkSessionDiscovery/late_candidate_failure_250-16                	      19	  20978179 ns/op	   1.28 MB/s	       747.0 cand/op	 8625773 B/op	   41173 allocs/op
+BenchmarkSessionDiscovery/late_candidate_failure_1000-16               	       4	  72632950 ns/op	   1.45 MB/s	      2997 cand/op	34427098 B/op	  162015 allocs/op
+BenchmarkSessionDiscovery/late_candidate_failure_4000-16               	       1	 421289000 ns/op	   1.00 MB/s	     11997 cand/op	146086216 B/op	  645329 allocs/op
+BenchmarkSessionDiscovery/late_candidate_failure_10000-16              	       1	 928469300 ns/op	   1.13 MB/s	     29997 cand/op	373990536 B/op	 1612003 allocs/op
+BenchmarkDiscoveryFixtures/dialogue-16                                 	     205	   1855148 ns/op	   5.18 MB/s	  626327 B/op	    2972 allocs/op
+BenchmarkDiscoveryFixtures/typesetting-16                              	      67	   5405803 ns/op	   1.17 MB/s	 1346840 B/op	    9118 allocs/op
+BenchmarkDiscoveryFixtures/drawing-16                                  	      88	   4130255 ns/op	   1.21 MB/s	 1178950 B/op	    7191 allocs/op
+BenchmarkDiscoveryFixtures/transforms-16                               	      73	   6545259 ns/op	   1.02 MB/s	 1928503 B/op	   11805 allocs/op
+BenchmarkDiscoveryFixtures/long_10000-16                               	       1	 615000300 ns/op	   1.74 MB/s	139744992 B/op	  800733 allocs/op
+BenchmarkDiscoveryFixtures/scaling_250-16                              	       9	  38988444 ns/op	   0.94 MB/s	11076419 B/op	   63395 allocs/op
+BenchmarkDiscoveryFixtures/scaling_1000-16                             	       3	 112854533 ns/op	   1.28 MB/s	31534696 B/op	  187443 allocs/op
+BenchmarkDiscoveryFixtures/scaling_4000-16                             	       1	 492866800 ns/op	   1.18 MB/s	126788232 B/op	  703295 allocs/op
+BenchmarkDiscoveryFixtures/scaling_10000-16                            	       1	1334589900 ns/op	   1.09 MB/s	304310584 B/op	 1725459 allocs/op
+PASS
+ok  	assx/internal/lint	40.170s
+goos: windows
+goarch: amd64
+pkg: assx/internal/ass
+cpu: Intel(R) Core(TM) 7 240H
+BenchmarkParseSourceFixtures/dialogue-16         	    7579	     52407 ns/op	 183.35 MB/s	   69632 B/op	     634 allocs/op
+BenchmarkParseSourceFixtures/typesetting-16      	   10000	     28982 ns/op	 218.93 MB/s	   36736 B/op	     345 allocs/op
+BenchmarkParseSourceFixtures/drawing-16          	   14358	     36906 ns/op	 135.83 MB/s	   31232 B/op	     249 allocs/op
+BenchmarkParseSourceFixtures/transforms-16       	   10000	     31315 ns/op	 214.12 MB/s	   37760 B/op	     349 allocs/op
+BenchmarkParseSourceFixtures/long_10000-16       	      56	   4886334 ns/op	 219.23 MB/s	 9690258 B/op	   60246 allocs/op
+BenchmarkParseSourceFixtures/scaling_250-16      	    3090	    108073 ns/op	 340.59 MB/s	  160496 B/op	    1579 allocs/op
+BenchmarkParseSourceFixtures/scaling_1000-16     	     681	    524698 ns/op	 275.72 MB/s	  769986 B/op	    6143 allocs/op
+BenchmarkParseSourceFixtures/scaling_4000-16     	      42	   6378331 ns/op	  91.33 MB/s	 3378444 B/op	   24417 allocs/op
+BenchmarkParseSourceFixtures/scaling_10000-16    	      20	  16902705 ns/op	  86.07 MB/s	 9872564 B/op	   60958 allocs/op
+PASS
+ok  	assx/internal/ass	4.209s
+goos: windows
+goarch: amd64
+pkg: assx/internal/ass/renderer
+cpu: Intel(R) Core(TM) 7 240H
+BenchmarkParseConcreteDialogueFixtures/dialogue-16         	   61683	      5400 ns/op	 702.94 MB/s	    4608 B/op	      96 allocs/op
+BenchmarkParseConcreteDialogueFixtures/typesetting-16      	    7220	     55238 ns/op	  56.34 MB/s	   86593 B/op	     744 allocs/op
+BenchmarkParseConcreteDialogueFixtures/drawing-16          	   10000	     29457 ns/op	  89.08 MB/s	   47552 B/op	     436 allocs/op
+BenchmarkParseConcreteDialogueFixtures/transforms-16       	    7262	     42728 ns/op	  83.79 MB/s	   55904 B/op	     668 allocs/op
+BenchmarkParseConcreteDialogueFixtures/long_10000-16       	      56	   5540545 ns/op	 105.38 MB/s	 8656082 B/op	   86376 allocs/op
+BenchmarkParseConcreteDialogueFixtures/scaling_250-16      	     728	    355652 ns/op	  65.07 MB/s	  623480 B/op	    5204 allocs/op
+BenchmarkParseConcreteDialogueFixtures/scaling_1000-16     	     187	   1531813 ns/op	  60.55 MB/s	 2508451 B/op	   20927 allocs/op
+BenchmarkParseConcreteDialogueFixtures/scaling_4000-16     	      51	   5660978 ns/op	  66.70 MB/s	10331826 B/op	   86258 allocs/op
+BenchmarkParseConcreteDialogueFixtures/scaling_10000-16    	      22	  14406859 ns/op	  65.51 MB/s	25822973 B/op	  215673 allocs/op
+BenchmarkDefaultDocumentFixtures/dialogue-16               	    2150	    464737 ns/op	  20.68 MB/s	  252240 B/op	     771 allocs/op
+BenchmarkDefaultDocumentFixtures/typesetting-16            	    2073	    203667 ns/op	  31.15 MB/s	  146192 B/op	     433 allocs/op
+BenchmarkDefaultDocumentFixtures/drawing-16                	    2571	    144729 ns/op	  34.64 MB/s	  110544 B/op	     320 allocs/op
+BenchmarkDefaultDocumentFixtures/transforms-16             	    2169	    227712 ns/op	  29.45 MB/s	  146512 B/op	     433 allocs/op
+BenchmarkDefaultDocumentFixtures/long_10000-16             	       7	  35756786 ns/op	  29.96 MB/s	24005464 B/op	   70121 allocs/op
+BenchmarkDefaultDocumentFixtures/scaling_250-16            	     356	    977683 ns/op	  37.65 MB/s	  579904 B/op	    1851 allocs/op
+BenchmarkDefaultDocumentFixtures/scaling_1000-16           	     100	   3366068 ns/op	  42.98 MB/s	 2173395 B/op	    7105 allocs/op
+BenchmarkDefaultDocumentFixtures/scaling_4000-16           	      30	  16400113 ns/op	  35.52 MB/s	 9586047 B/op	   28114 allocs/op
+BenchmarkDefaultDocumentFixtures/scaling_10000-16          	      12	  39169708 ns/op	  37.14 MB/s	24399577 B/op	   70121 allocs/op
+PASS
+ok  	assx/internal/ass/renderer	7.707s
+goos: windows
+goarch: amd64
+pkg: assx/internal/semantic
+cpu: Intel(R) Core(TM) 7 240H
+BenchmarkEvaluateDialogue/dialogue-16         	  453631	       700.6 ns/op	5418.39 MB/s	         0 cand/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluateDialogue/typesetting-16      	     572	    652431 ns/op	   4.77 MB/s	         0 cand/op	  514795 B/op	    3600 allocs/op
+BenchmarkEvaluateDialogue/drawing-16          	    1212	    283115 ns/op	   9.27 MB/s	         0 cand/op	  273829 B/op	    1820 allocs/op
+BenchmarkEvaluateDialogue/transforms-16       	     470	    897550 ns/op	   3.99 MB/s	         0 cand/op	  603970 B/op	    4716 allocs/op
+BenchmarkEvaluateDialogue/long_10000-16       	       4	  75073800 ns/op	   7.78 MB/s	         0 cand/op	61788252 B/op	  449584 allocs/op
+BenchmarkEvaluateDialogue/scaling_250-16      	      45	   5889942 ns/op	   3.93 MB/s	       500.0 cand/op	 4173702 B/op	   29076 allocs/op
+BenchmarkEvaluateDialogue/scaling_1000-16     	      13	  20656415 ns/op	   4.49 MB/s	      2000 cand/op	16760963 B/op	  116761 allocs/op
+BenchmarkEvaluateDialogue/scaling_4000-16     	       3	  88588933 ns/op	   4.26 MB/s	      8000 cand/op	68850370 B/op	  479597 allocs/op
+BenchmarkEvaluateDialogue/scaling_10000-16    	       1	 514981000 ns/op	   1.83 MB/s	     20000 cand/op	172238192 B/op	 1200376 allocs/op
+PASS
+ok  	assx/internal/semantic	3.892s
+goos: windows
+goarch: amd64
+pkg: assx/internal/lint
+cpu: Intel(R) Core(TM) 7 240H
+BenchmarkAnalyzeDocumentFixtures/dialogue-16   	     280	   1451529 ns/op	   6.62 MB/s	         0 cand/op	 1380995 B/op	    5584 allocs/op
+BenchmarkAnalyzeDocumentFixtures/typesetting-16         	      31	  11132065 ns/op	   0.57 MB/s	        16.00 cand/op	10203915 B/op	   40903 allocs/op
+BenchmarkAnalyzeDocumentFixtures/drawing-16             	      80	   4252389 ns/op	   1.18 MB/s	         8.000 cand/op	 3899921 B/op	   17734 allocs/op
+BenchmarkAnalyzeDocumentFixtures/transforms-16          	      86	   3503759 ns/op	   1.91 MB/s	        16.00 cand/op	 3369935 B/op	   17259 allocs/op
+BenchmarkAnalyzeDocumentFixtures/long_10000-16          	       1	 259085000 ns/op	   4.13 MB/s	      1776 cand/op	248933864 B/op	 1101101 allocs/op
+BenchmarkAnalyzeDocumentFixtures/scaling_250-16         	       3	 111007700 ns/op	   0.33 MB/s	       480.0 cand/op	134519858 B/op	  500803 allocs/op
+BenchmarkAnalyzeDocumentFixtures/scaling_1000-16        	       2	 163300550 ns/op	   0.89 MB/s	      1924 cand/op	51049496 B/op	  255326 allocs/op
+BenchmarkAnalyzeDocumentFixtures/scaling_4000-16        	       1	 732736000 ns/op	   0.79 MB/s	      7647 cand/op	196213640 B/op	  927332 allocs/op
+BenchmarkAnalyzeDocumentFixtures/scaling_10000-16       	       1	1599673100 ns/op	   0.91 MB/s	     19136 cand/op	471449408 B/op	 2262096 allocs/op
+BenchmarkAnalyzeDocumentFixtures/late_candidate_failure_250-16         	       1	 260978200 ns/op	   0.10 MB/s	       750.0 cand/op	125586544 B/op	  486923 allocs/op
+BenchmarkAnalyzeDocumentFixtures/late_candidate_failure_1000-16        	       2	 225103750 ns/op	   0.47 MB/s	      3000 cand/op	89559424 B/op	  429192 allocs/op
+BenchmarkAnalyzeDocumentFixtures/late_candidate_failure_4000-16        	       1	 881587100 ns/op	   0.48 MB/s	     12000 cand/op	363751104 B/op	 1683677 allocs/op
+BenchmarkAnalyzeDocumentFixtures/late_candidate_failure_10000-16       	       1	1947198900 ns/op	   0.54 MB/s	     30000 cand/op	915208952 B/op	 4192553 allocs/op
+BenchmarkAnalyzeDocumentFixtures/style_edit_proof_250-16               	       1	 320673300 ns/op	   0.08 MB/s	       751.0 cand/op	126815560 B/op	  492600 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/dialogue-16                   	      61	   5957321 ns/op	   1.61 MB/s	 2454270 B/op	   10971 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/typesetting-16                	       7	  41149914 ns/op	   0.15 MB/s	12541475 B/op	   53207 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/drawing-16                    	      16	  19175431 ns/op	   0.26 MB/s	 5285056 B/op	   25066 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/transforms-16                 	      19	  17489542 ns/op	   0.38 MB/s	 5923325 B/op	   32556 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/long_10000-16                 	       1	1640890600 ns/op	   0.65 MB/s	591873224 B/op	 2866710 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/scaling_250-16                	       1	 355326900 ns/op	   0.10 MB/s	152518824 B/op	  589467 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/scaling_1000-16               	       1	 368108800 ns/op	   0.39 MB/s	122492568 B/op	  606400 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/scaling_4000-16               	       1	1370195800 ns/op	   0.43 MB/s	493117664 B/op	 2361892 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/scaling_10000-16              	       1	3184134600 ns/op	   0.46 MB/s	1218677096 B/op	 5849310 allocs/op
+BenchmarkSessionDiscovery/dialogue-16                                  	     100	   3488548 ns/op	   2.75 MB/s	         0 cand/op	 1371692 B/op	    5573 allocs/op
+BenchmarkSessionDiscovery/typesetting-16                               	      45	   5810267 ns/op	   1.09 MB/s	        16.00 cand/op	 1776349 B/op	   10612 allocs/op
+BenchmarkSessionDiscovery/drawing-16                                   	      62	   5539185 ns/op	   0.91 MB/s	         8.000 cand/op	 1492745 B/op	    8272 allocs/op
+BenchmarkSessionDiscovery/transforms-16                                	      54	   7689689 ns/op	   0.87 MB/s	        16.00 cand/op	 2373538 B/op	   13305 allocs/op
+BenchmarkSessionDiscovery/long_10000-16                                	       1	 705516100 ns/op	   1.52 MB/s	      1776 cand/op	218265128 B/op	 1046663 allocs/op
+BenchmarkSessionDiscovery/scaling_250-16                               	       8	  43900112 ns/op	   0.84 MB/s	       480.0 cand/op	13223805 B/op	   71173 allocs/op
+BenchmarkSessionDiscovery/scaling_1000-16                              	       2	 134721550 ns/op	   1.07 MB/s	      1924 cand/op	40105860 B/op	  217636 allocs/op
+BenchmarkSessionDiscovery/scaling_4000-16                              	       1	 573604300 ns/op	   1.02 MB/s	      7647 cand/op	163346664 B/op	  822978 allocs/op
+BenchmarkSessionDiscovery/scaling_10000-16                             	       1	1198906500 ns/op	   1.21 MB/s	     19136 cand/op	397075328 B/op	 2024175 allocs/op
+BenchmarkSessionDiscovery/late_candidate_failure_250-16                	      19	  26542463 ns/op	   1.01 MB/s	       747.0 cand/op	 8631377 B/op	   41173 allocs/op
+BenchmarkSessionDiscovery/late_candidate_failure_1000-16               	       4	  82670225 ns/op	   1.28 MB/s	      2997 cand/op	34436678 B/op	  162019 allocs/op
+BenchmarkSessionDiscovery/late_candidate_failure_4000-16               	       1	 361936500 ns/op	   1.16 MB/s	     11997 cand/op	146089096 B/op	  645336 allocs/op
+BenchmarkSessionDiscovery/late_candidate_failure_10000-16              	       1	 898413700 ns/op	   1.17 MB/s	     29997 cand/op	374081656 B/op	 1612006 allocs/op
+BenchmarkDiscoveryFixtures/dialogue-16                                 	     180	   1976405 ns/op	   4.86 MB/s	  625873 B/op	    2972 allocs/op
+BenchmarkDiscoveryFixtures/typesetting-16                              	      70	   5933497 ns/op	   1.07 MB/s	 1344534 B/op	    9118 allocs/op
+BenchmarkDiscoveryFixtures/drawing-16                                  	      93	   4703908 ns/op	   1.07 MB/s	 1177982 B/op	    7190 allocs/op
+BenchmarkDiscoveryFixtures/transforms-16                               	      57	   8080270 ns/op	   0.83 MB/s	 1928766 B/op	   11805 allocs/op
+BenchmarkDiscoveryFixtures/long_10000-16                               	       1	 613829000 ns/op	   1.75 MB/s	139707936 B/op	  800729 allocs/op
+BenchmarkDiscoveryFixtures/scaling_250-16                              	      10	  37489350 ns/op	   0.98 MB/s	11083040 B/op	   63397 allocs/op
+BenchmarkDiscoveryFixtures/scaling_1000-16                             	       3	 119341667 ns/op	   1.21 MB/s	31536021 B/op	  187442 allocs/op
+BenchmarkDiscoveryFixtures/scaling_4000-16                             	       1	 484416600 ns/op	   1.20 MB/s	126677320 B/op	  703279 allocs/op
+BenchmarkDiscoveryFixtures/scaling_10000-16                            	       1	1137462200 ns/op	   1.28 MB/s	304427616 B/op	 1725496 allocs/op
+PASS
+ok  	assx/internal/lint	41.724s
+goos: windows
+goarch: amd64
+pkg: assx/internal/ass
+cpu: Intel(R) Core(TM) 7 240H
+BenchmarkParseSourceFixtures/dialogue-16         	    8124	     47935 ns/op	 200.46 MB/s	   69632 B/op	     634 allocs/op
+BenchmarkParseSourceFixtures/typesetting-16      	   13046	     25877 ns/op	 245.20 MB/s	   36736 B/op	     345 allocs/op
+BenchmarkParseSourceFixtures/drawing-16          	   13359	     20922 ns/op	 239.60 MB/s	   31232 B/op	     249 allocs/op
+BenchmarkParseSourceFixtures/transforms-16       	   10000	     29528 ns/op	 227.07 MB/s	   37760 B/op	     349 allocs/op
+BenchmarkParseSourceFixtures/long_10000-16       	      61	   4472869 ns/op	 239.49 MB/s	 9690249 B/op	   60246 allocs/op
+BenchmarkParseSourceFixtures/scaling_250-16      	    2956	    122069 ns/op	 301.54 MB/s	  160496 B/op	    1579 allocs/op
+BenchmarkParseSourceFixtures/scaling_1000-16     	     592	    428032 ns/op	 337.98 MB/s	  769986 B/op	    6143 allocs/op
+BenchmarkParseSourceFixtures/scaling_4000-16     	     100	   6359205 ns/op	  91.60 MB/s	 3378454 B/op	   24417 allocs/op
+BenchmarkParseSourceFixtures/scaling_10000-16    	      22	  19624186 ns/op	  74.13 MB/s	 9872530 B/op	   60958 allocs/op
+PASS
+ok  	assx/internal/ass	4.085s
+goos: windows
+goarch: amd64
+pkg: assx/internal/ass/renderer
+cpu: Intel(R) Core(TM) 7 240H
+BenchmarkParseConcreteDialogueFixtures/dialogue-16         	   46798	      6199 ns/op	 612.38 MB/s	    4608 B/op	      96 allocs/op
+BenchmarkParseConcreteDialogueFixtures/typesetting-16      	    7112	     63350 ns/op	  49.12 MB/s	   86593 B/op	     744 allocs/op
+BenchmarkParseConcreteDialogueFixtures/drawing-16          	    9972	     36483 ns/op	  71.92 MB/s	   47552 B/op	     436 allocs/op
+BenchmarkParseConcreteDialogueFixtures/transforms-16       	    6506	     51150 ns/op	  69.99 MB/s	   55904 B/op	     668 allocs/op
+BenchmarkParseConcreteDialogueFixtures/long_10000-16       	      46	   5901143 ns/op	  98.94 MB/s	 8656193 B/op	   86376 allocs/op
+BenchmarkParseConcreteDialogueFixtures/scaling_250-16      	     716	    432730 ns/op	  53.48 MB/s	  623487 B/op	    5204 allocs/op
+BenchmarkParseConcreteDialogueFixtures/scaling_1000-16     	     100	   2536333 ns/op	  36.57 MB/s	 2508450 B/op	   20927 allocs/op
+BenchmarkParseConcreteDialogueFixtures/scaling_4000-16     	      39	   7119105 ns/op	  53.04 MB/s	10331717 B/op	   86258 allocs/op
+BenchmarkParseConcreteDialogueFixtures/scaling_10000-16    	      19	  20041737 ns/op	  47.09 MB/s	25822831 B/op	  215672 allocs/op
+BenchmarkDefaultDocumentFixtures/dialogue-16               	     880	    391330 ns/op	  24.55 MB/s	  252240 B/op	     771 allocs/op
+BenchmarkDefaultDocumentFixtures/typesetting-16            	    1302	    251727 ns/op	  25.21 MB/s	  146192 B/op	     433 allocs/op
+BenchmarkDefaultDocumentFixtures/drawing-16                	    3031	    164392 ns/op	  30.49 MB/s	  110544 B/op	     320 allocs/op
+BenchmarkDefaultDocumentFixtures/transforms-16             	    2056	    220058 ns/op	  30.47 MB/s	  146512 B/op	     433 allocs/op
+BenchmarkDefaultDocumentFixtures/long_10000-16             	       7	  40053700 ns/op	  26.74 MB/s	24005468 B/op	   70121 allocs/op
+BenchmarkDefaultDocumentFixtures/scaling_250-16            	     375	   1024333 ns/op	  35.93 MB/s	  579904 B/op	    1851 allocs/op
+BenchmarkDefaultDocumentFixtures/scaling_1000-16           	     100	   3842282 ns/op	  37.65 MB/s	 2173394 B/op	    7105 allocs/op
+BenchmarkDefaultDocumentFixtures/scaling_4000-16           	      32	  15477378 ns/op	  37.64 MB/s	 9586041 B/op	   28114 allocs/op
+BenchmarkDefaultDocumentFixtures/scaling_10000-16          	      13	  37973438 ns/op	  38.31 MB/s	24399576 B/op	   70121 allocs/op
+PASS
+ok  	assx/internal/ass/renderer	7.704s
+goos: windows
+goarch: amd64
+pkg: assx/internal/semantic
+cpu: Intel(R) Core(TM) 7 240H
+BenchmarkEvaluateDialogue/dialogue-16         	  484612	       701.8 ns/op	5408.64 MB/s	         0 cand/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluateDialogue/typesetting-16      	     532	    556408 ns/op	   5.59 MB/s	         0 cand/op	  514795 B/op	    3600 allocs/op
+BenchmarkEvaluateDialogue/drawing-16          	    1116	    277033 ns/op	   9.47 MB/s	         0 cand/op	  273825 B/op	    1820 allocs/op
+BenchmarkEvaluateDialogue/transforms-16       	     403	    677917 ns/op	   5.28 MB/s	         0 cand/op	  603971 B/op	    4716 allocs/op
+BenchmarkEvaluateDialogue/long_10000-16       	       5	  62461500 ns/op	   9.35 MB/s	         0 cand/op	61788249 B/op	  449584 allocs/op
+BenchmarkEvaluateDialogue/scaling_250-16      	      74	   4965239 ns/op	   4.66 MB/s	       500.0 cand/op	 4173701 B/op	   29076 allocs/op
+BenchmarkEvaluateDialogue/scaling_1000-16     	      18	  17705417 ns/op	   5.24 MB/s	      2000 cand/op	16760964 B/op	  116761 allocs/op
+BenchmarkEvaluateDialogue/scaling_4000-16     	       4	  71085125 ns/op	   5.31 MB/s	      8000 cand/op	68850352 B/op	  479597 allocs/op
+BenchmarkEvaluateDialogue/scaling_10000-16    	       1	 516015200 ns/op	   1.83 MB/s	     20000 cand/op	172238160 B/op	 1200376 allocs/op
+PASS
+ok  	assx/internal/semantic	3.560s
+goos: windows
+goarch: amd64
+pkg: assx/internal/lint
+cpu: Intel(R) Core(TM) 7 240H
+BenchmarkAnalyzeDocumentFixtures/dialogue-16   	     189	   1483965 ns/op	   6.48 MB/s	         0 cand/op	 1381666 B/op	    5584 allocs/op
+BenchmarkAnalyzeDocumentFixtures/typesetting-16         	      24	  11383912 ns/op	   0.56 MB/s	        16.00 cand/op	10203918 B/op	   40903 allocs/op
+BenchmarkAnalyzeDocumentFixtures/drawing-16             	      44	   5738336 ns/op	   0.87 MB/s	         8.000 cand/op	 3898859 B/op	   17734 allocs/op
+BenchmarkAnalyzeDocumentFixtures/transforms-16          	      99	   3893736 ns/op	   1.72 MB/s	        16.00 cand/op	 3367318 B/op	   17259 allocs/op
+BenchmarkAnalyzeDocumentFixtures/long_10000-16          	       1	 264460300 ns/op	   4.05 MB/s	      1776 cand/op	248929248 B/op	 1101107 allocs/op
+BenchmarkAnalyzeDocumentFixtures/scaling_250-16         	       3	 138250300 ns/op	   0.27 MB/s	       480.0 cand/op	134505408 B/op	  500798 allocs/op
+BenchmarkAnalyzeDocumentFixtures/scaling_1000-16        	       6	  55862650 ns/op	   2.59 MB/s	      1924 cand/op	51043628 B/op	  255323 allocs/op
+BenchmarkAnalyzeDocumentFixtures/scaling_4000-16        	       1	 428290900 ns/op	   1.36 MB/s	      7647 cand/op	195861992 B/op	  927297 allocs/op
+BenchmarkAnalyzeDocumentFixtures/scaling_10000-16       	       1	1527501700 ns/op	   0.95 MB/s	     19136 cand/op	471525872 B/op	 2262128 allocs/op
+BenchmarkAnalyzeDocumentFixtures/late_candidate_failure_250-16         	       1	 330211200 ns/op	   0.08 MB/s	       750.0 cand/op	125586544 B/op	  486923 allocs/op
+BenchmarkAnalyzeDocumentFixtures/late_candidate_failure_1000-16        	       2	 240639200 ns/op	   0.44 MB/s	      3000 cand/op	89562176 B/op	  429198 allocs/op
+BenchmarkAnalyzeDocumentFixtures/late_candidate_failure_4000-16        	       1	 863832000 ns/op	   0.49 MB/s	     12000 cand/op	363750912 B/op	 1683675 allocs/op
+BenchmarkAnalyzeDocumentFixtures/late_candidate_failure_10000-16       	       1	2026214700 ns/op	   0.52 MB/s	     30000 cand/op	915262248 B/op	 4192543 allocs/op
+BenchmarkAnalyzeDocumentFixtures/style_edit_proof_250-16               	       1	 281011800 ns/op	   0.10 MB/s	       751.0 cand/op	126778200 B/op	  492594 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/dialogue-16                   	     100	   6202624 ns/op	   1.55 MB/s	 2450714 B/op	   10970 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/typesetting-16                	       7	  43563114 ns/op	   0.15 MB/s	12541361 B/op	   53207 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/drawing-16                    	      20	  15944070 ns/op	   0.31 MB/s	 5282184 B/op	   25064 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/transforms-16                 	      20	  21669805 ns/op	   0.31 MB/s	 5927097 B/op	   32557 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/long_10000-16                 	       1	1532798700 ns/op	   0.70 MB/s	592080520 B/op	 2866738 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/scaling_250-16                	       1	 398858700 ns/op	   0.09 MB/s	152441848 B/op	  589451 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/scaling_1000-16               	       1	 308718000 ns/op	   0.47 MB/s	122565952 B/op	  606407 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/scaling_4000-16               	       1	1212279600 ns/op	   0.48 MB/s	493279656 B/op	 2361921 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/scaling_10000-16              	       1	3047811700 ns/op	   0.48 MB/s	1218341208 B/op	 5849243 allocs/op
+BenchmarkSessionDiscovery/dialogue-16                                  	     100	   3078659 ns/op	   3.12 MB/s	         0 cand/op	 1369440 B/op	    5573 allocs/op
+BenchmarkSessionDiscovery/typesetting-16                               	      67	   6339825 ns/op	   1.00 MB/s	        16.00 cand/op	 1774050 B/op	   10611 allocs/op
+BenchmarkSessionDiscovery/drawing-16                                   	      67	   5072312 ns/op	   0.99 MB/s	         8.000 cand/op	 1493616 B/op	    8273 allocs/op
+BenchmarkSessionDiscovery/transforms-16                                	      56	   7218171 ns/op	   0.93 MB/s	        16.00 cand/op	 2373832 B/op	   13305 allocs/op
+BenchmarkSessionDiscovery/long_10000-16                                	       1	 625554700 ns/op	   1.71 MB/s	      1776 cand/op	218230392 B/op	 1046663 allocs/op
+BenchmarkSessionDiscovery/scaling_250-16                               	       8	  44090988 ns/op	   0.83 MB/s	       480.0 cand/op	13205213 B/op	   71170 allocs/op
+BenchmarkSessionDiscovery/scaling_1000-16                              	       2	 135089650 ns/op	   1.07 MB/s	      1924 cand/op	40087500 B/op	  217636 allocs/op
+BenchmarkSessionDiscovery/scaling_4000-16                              	       1	 528607500 ns/op	   1.10 MB/s	      7647 cand/op	163272536 B/op	  822965 allocs/op
+BenchmarkSessionDiscovery/scaling_10000-16                             	       1	1239614800 ns/op	   1.17 MB/s	     19136 cand/op	397040160 B/op	 2024169 allocs/op
+BenchmarkSessionDiscovery/late_candidate_failure_250-16                	      15	  23678613 ns/op	   1.13 MB/s	       747.0 cand/op	 8622104 B/op	   41171 allocs/op
+BenchmarkSessionDiscovery/late_candidate_failure_1000-16               	       3	  84532600 ns/op	   1.25 MB/s	      2997 cand/op	34436717 B/op	  162018 allocs/op
+BenchmarkSessionDiscovery/late_candidate_failure_4000-16               	       1	 353876900 ns/op	   1.19 MB/s	     11997 cand/op	146086536 B/op	  645332 allocs/op
+BenchmarkSessionDiscovery/late_candidate_failure_10000-16              	       1	1029504900 ns/op	   1.02 MB/s	     29997 cand/op	374030312 B/op	 1612012 allocs/op
+BenchmarkDiscoveryFixtures/dialogue-16                                 	     198	   2008145 ns/op	   4.79 MB/s	  626159 B/op	    2972 allocs/op
+BenchmarkDiscoveryFixtures/typesetting-16                              	      64	   7045752 ns/op	   0.90 MB/s	 1348122 B/op	    9118 allocs/op
+BenchmarkDiscoveryFixtures/drawing-16                                  	      96	   4220985 ns/op	   1.19 MB/s	 1179438 B/op	    7191 allocs/op
+BenchmarkDiscoveryFixtures/transforms-16                               	      63	   6079405 ns/op	   1.10 MB/s	 1928980 B/op	   11805 allocs/op
+BenchmarkDiscoveryFixtures/long_10000-16                               	       1	 701874800 ns/op	   1.53 MB/s	139727568 B/op	  800736 allocs/op
+BenchmarkDiscoveryFixtures/scaling_250-16                              	       9	  38865778 ns/op	   0.95 MB/s	11080736 B/op	   63397 allocs/op
+BenchmarkDiscoveryFixtures/scaling_1000-16                             	       3	 112497300 ns/op	   1.29 MB/s	31561130 B/op	  187451 allocs/op
+BenchmarkDiscoveryFixtures/scaling_4000-16                             	       1	 523554400 ns/op	   1.11 MB/s	126788328 B/op	  703298 allocs/op
+BenchmarkDiscoveryFixtures/scaling_10000-16                            	       1	1135964000 ns/op	   1.28 MB/s	304465152 B/op	 1725506 allocs/op
+PASS
+ok  	assx/internal/lint	40.480s
+goos: windows
+goarch: amd64
+pkg: assx/internal/ass
+cpu: Intel(R) Core(TM) 7 240H
+BenchmarkParseSourceFixtures/dialogue-16         	    5973	     42159 ns/op	 227.92 MB/s	   69633 B/op	     634 allocs/op
+BenchmarkParseSourceFixtures/typesetting-16      	   12004	     26955 ns/op	 235.39 MB/s	   36736 B/op	     345 allocs/op
+BenchmarkParseSourceFixtures/drawing-16          	   14487	     17948 ns/op	 279.30 MB/s	   31232 B/op	     249 allocs/op
+BenchmarkParseSourceFixtures/transforms-16       	   12310	     31559 ns/op	 212.46 MB/s	   37760 B/op	     349 allocs/op
+BenchmarkParseSourceFixtures/long_10000-16       	      55	   4805560 ns/op	 222.91 MB/s	 9690348 B/op	   60246 allocs/op
+BenchmarkParseSourceFixtures/scaling_250-16      	    2911	    122599 ns/op	 300.24 MB/s	  160496 B/op	    1579 allocs/op
+BenchmarkParseSourceFixtures/scaling_1000-16     	     679	    656977 ns/op	 220.20 MB/s	  769987 B/op	    6143 allocs/op
+BenchmarkParseSourceFixtures/scaling_4000-16     	      66	   7084683 ns/op	  82.22 MB/s	 3378442 B/op	   24417 allocs/op
+BenchmarkParseSourceFixtures/scaling_10000-16    	      20	  15745880 ns/op	  92.39 MB/s	 9872543 B/op	   60958 allocs/op
+PASS
+ok  	assx/internal/ass	3.934s
+goos: windows
+goarch: amd64
+pkg: assx/internal/ass/renderer
+cpu: Intel(R) Core(TM) 7 240H
+BenchmarkParseConcreteDialogueFixtures/dialogue-16         	   49638	      5842 ns/op	 649.73 MB/s	    4608 B/op	      96 allocs/op
+BenchmarkParseConcreteDialogueFixtures/typesetting-16      	    6393	     62866 ns/op	  49.50 MB/s	   86593 B/op	     744 allocs/op
+BenchmarkParseConcreteDialogueFixtures/drawing-16          	   10000	     31476 ns/op	  83.37 MB/s	   47552 B/op	     436 allocs/op
+BenchmarkParseConcreteDialogueFixtures/transforms-16       	    6129	     55548 ns/op	  64.45 MB/s	   55905 B/op	     668 allocs/op
+BenchmarkParseConcreteDialogueFixtures/long_10000-16       	      60	   5197750 ns/op	 112.32 MB/s	 8656172 B/op	   86376 allocs/op
+BenchmarkParseConcreteDialogueFixtures/scaling_250-16      	     811	    336478 ns/op	  68.78 MB/s	  623479 B/op	    5204 allocs/op
+BenchmarkParseConcreteDialogueFixtures/scaling_1000-16     	     243	   1419430 ns/op	  65.34 MB/s	 2508447 B/op	   20927 allocs/op
+BenchmarkParseConcreteDialogueFixtures/scaling_4000-16     	      57	   5741354 ns/op	  65.77 MB/s	10331712 B/op	   86258 allocs/op
+BenchmarkParseConcreteDialogueFixtures/scaling_10000-16    	      21	  19032171 ns/op	  49.59 MB/s	25822763 B/op	  215672 allocs/op
+BenchmarkDefaultDocumentFixtures/dialogue-16               	     832	    366996 ns/op	  26.18 MB/s	  252240 B/op	     771 allocs/op
+BenchmarkDefaultDocumentFixtures/typesetting-16            	    1873	    211623 ns/op	  29.98 MB/s	  146192 B/op	     433 allocs/op
+BenchmarkDefaultDocumentFixtures/drawing-16                	    2246	    167263 ns/op	  29.97 MB/s	  110544 B/op	     320 allocs/op
+BenchmarkDefaultDocumentFixtures/transforms-16             	    2216	    227503 ns/op	  29.47 MB/s	  146512 B/op	     433 allocs/op
+BenchmarkDefaultDocumentFixtures/long_10000-16             	      12	  36033317 ns/op	  29.73 MB/s	24005462 B/op	   70121 allocs/op
+BenchmarkDefaultDocumentFixtures/scaling_250-16            	     256	   1027556 ns/op	  35.82 MB/s	  579904 B/op	    1851 allocs/op
+BenchmarkDefaultDocumentFixtures/scaling_1000-16           	     100	   3547658 ns/op	  40.78 MB/s	 2173395 B/op	    7105 allocs/op
+BenchmarkDefaultDocumentFixtures/scaling_4000-16           	      26	  15246812 ns/op	  38.21 MB/s	 9586038 B/op	   28114 allocs/op
+BenchmarkDefaultDocumentFixtures/scaling_10000-16          	       9	  37443322 ns/op	  38.85 MB/s	24399572 B/op	   70121 allocs/op
+PASS
+ok  	assx/internal/ass/renderer	7.468s
+goos: windows
+goarch: amd64
+pkg: assx/internal/semantic
+cpu: Intel(R) Core(TM) 7 240H
+BenchmarkEvaluateDialogue/dialogue-16         	  425145	       669.5 ns/op	5669.98 MB/s	         0 cand/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluateDialogue/typesetting-16      	     534	    602576 ns/op	   5.16 MB/s	         0 cand/op	  514787 B/op	    3600 allocs/op
+BenchmarkEvaluateDialogue/drawing-16          	     970	    306126 ns/op	   8.57 MB/s	         0 cand/op	  273825 B/op	    1820 allocs/op
+BenchmarkEvaluateDialogue/transforms-16       	     508	    671525 ns/op	   5.33 MB/s	         0 cand/op	  603971 B/op	    4716 allocs/op
+BenchmarkEvaluateDialogue/long_10000-16       	       5	  61339920 ns/op	   9.52 MB/s	         0 cand/op	61789230 B/op	  449585 allocs/op
+BenchmarkEvaluateDialogue/scaling_250-16      	      81	   4449031 ns/op	   5.20 MB/s	       500.0 cand/op	 4173694 B/op	   29076 allocs/op
+BenchmarkEvaluateDialogue/scaling_1000-16     	      16	  18467506 ns/op	   5.02 MB/s	      2000 cand/op	16761301 B/op	  116761 allocs/op
+BenchmarkEvaluateDialogue/scaling_4000-16     	       4	  68815300 ns/op	   5.49 MB/s	      8000 cand/op	68851686 B/op	  479599 allocs/op
+BenchmarkEvaluateDialogue/scaling_10000-16    	       1	 487202900 ns/op	   1.94 MB/s	     20000 cand/op	172238160 B/op	 1200376 allocs/op
+PASS
+ok  	assx/internal/semantic	3.515s
+goos: windows
+goarch: amd64
+pkg: assx/internal/lint
+cpu: Intel(R) Core(TM) 7 240H
+BenchmarkAnalyzeDocumentFixtures/dialogue-16   	     206	   1489347 ns/op	   6.45 MB/s	         0 cand/op	 1381047 B/op	    5584 allocs/op
+BenchmarkAnalyzeDocumentFixtures/typesetting-16         	      28	  10357336 ns/op	   0.61 MB/s	        16.00 cand/op	10204074 B/op	   40903 allocs/op
+BenchmarkAnalyzeDocumentFixtures/drawing-16             	      74	   4078251 ns/op	   1.23 MB/s	         8.000 cand/op	 3903827 B/op	   17734 allocs/op
+BenchmarkAnalyzeDocumentFixtures/transforms-16          	      99	   3726110 ns/op	   1.80 MB/s	        16.00 cand/op	 3368318 B/op	   17259 allocs/op
+BenchmarkAnalyzeDocumentFixtures/long_10000-16          	       1	 281149200 ns/op	   3.81 MB/s	      1776 cand/op	248954304 B/op	 1101121 allocs/op
+BenchmarkAnalyzeDocumentFixtures/scaling_250-16         	       3	 112614800 ns/op	   0.33 MB/s	       480.0 cand/op	134543786 B/op	  500808 allocs/op
+BenchmarkAnalyzeDocumentFixtures/scaling_1000-16        	       2	 163949550 ns/op	   0.88 MB/s	      1924 cand/op	51049932 B/op	  255318 allocs/op
+BenchmarkAnalyzeDocumentFixtures/scaling_4000-16        	       1	 628800500 ns/op	   0.93 MB/s	      7647 cand/op	196221224 B/op	  927320 allocs/op
+BenchmarkAnalyzeDocumentFixtures/scaling_10000-16       	       1	1660719400 ns/op	   0.88 MB/s	     19136 cand/op	472226304 B/op	 2262142 allocs/op
+BenchmarkAnalyzeDocumentFixtures/late_candidate_failure_250-16         	       1	 310757500 ns/op	   0.09 MB/s	       750.0 cand/op	125586528 B/op	  486923 allocs/op
+BenchmarkAnalyzeDocumentFixtures/late_candidate_failure_1000-16        	       2	 261543400 ns/op	   0.40 MB/s	      3000 cand/op	89559664 B/op	  429194 allocs/op
+BenchmarkAnalyzeDocumentFixtures/late_candidate_failure_4000-16        	       1	 947080500 ns/op	   0.44 MB/s	     12000 cand/op	363756576 B/op	 1683690 allocs/op
+BenchmarkAnalyzeDocumentFixtures/late_candidate_failure_10000-16       	       1	2179062300 ns/op	   0.48 MB/s	     30000 cand/op	915152712 B/op	 4192531 allocs/op
+BenchmarkAnalyzeDocumentFixtures/style_edit_proof_250-16               	       1	 360474600 ns/op	   0.07 MB/s	       751.0 cand/op	126778392 B/op	  492596 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/dialogue-16                   	      60	   6094032 ns/op	   1.58 MB/s	 2455425 B/op	   10971 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/typesetting-16                	       9	  42215367 ns/op	   0.15 MB/s	12541052 B/op	   53207 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/drawing-16                    	      16	  16613269 ns/op	   0.30 MB/s	 5277528 B/op	   25064 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/transforms-16                 	      15	  19135040 ns/op	   0.35 MB/s	 5905081 B/op	   32550 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/long_10000-16                 	       1	1672570900 ns/op	   0.64 MB/s	592340424 B/op	 2866768 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/scaling_250-16                	       1	 430663200 ns/op	   0.09 MB/s	152440008 B/op	  589449 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/scaling_1000-16               	       1	 317663700 ns/op	   0.46 MB/s	122641616 B/op	  606432 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/scaling_4000-16               	       1	1314265800 ns/op	   0.44 MB/s	493663712 B/op	 2361959 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/scaling_10000-16              	       1	3357336300 ns/op	   0.43 MB/s	1218752536 B/op	 5849334 allocs/op
+BenchmarkSessionDiscovery/dialogue-16                                  	     100	   3743847 ns/op	   2.57 MB/s	         0 cand/op	 1370962 B/op	    5573 allocs/op
+BenchmarkSessionDiscovery/typesetting-16                               	      70	   7175001 ns/op	   0.88 MB/s	        16.00 cand/op	 1773954 B/op	   10611 allocs/op
+BenchmarkSessionDiscovery/drawing-16                                   	      88	   5044049 ns/op	   0.99 MB/s	         8.000 cand/op	 1494511 B/op	    8273 allocs/op
+BenchmarkSessionDiscovery/transforms-16                                	      38	   7218224 ns/op	   0.93 MB/s	        16.00 cand/op	 2370733 B/op	   13304 allocs/op
+BenchmarkSessionDiscovery/long_10000-16                                	       1	 736764900 ns/op	   1.45 MB/s	      1776 cand/op	218153256 B/op	 1046639 allocs/op
+BenchmarkSessionDiscovery/scaling_250-16                               	       9	  45239411 ns/op	   0.81 MB/s	       480.0 cand/op	13219524 B/op	   71173 allocs/op
+BenchmarkSessionDiscovery/scaling_1000-16                              	       2	 135016000 ns/op	   1.07 MB/s	      1924 cand/op	40087516 B/op	  217635 allocs/op
+BenchmarkSessionDiscovery/scaling_4000-16                              	       1	 546196800 ns/op	   1.07 MB/s	      7647 cand/op	163346568 B/op	  822973 allocs/op
+BenchmarkSessionDiscovery/scaling_10000-16                             	       1	1364128600 ns/op	   1.07 MB/s	     19136 cand/op	397037888 B/op	 2024175 allocs/op
+BenchmarkSessionDiscovery/late_candidate_failure_250-16                	      16	  23464462 ns/op	   1.14 MB/s	       747.0 cand/op	 8623801 B/op	   41172 allocs/op
+BenchmarkSessionDiscovery/late_candidate_failure_1000-16               	       3	 109678333 ns/op	   0.96 MB/s	      2997 cand/op	34436850 B/op	  162019 allocs/op
+BenchmarkSessionDiscovery/late_candidate_failure_4000-16               	       1	 352372400 ns/op	   1.19 MB/s	     11997 cand/op	146087368 B/op	  645342 allocs/op
+BenchmarkSessionDiscovery/late_candidate_failure_10000-16              	       1	1022053200 ns/op	   1.03 MB/s	     29997 cand/op	374035088 B/op	 1612016 allocs/op
+BenchmarkDiscoveryFixtures/dialogue-16                                 	     172	   1969749 ns/op	   4.88 MB/s	  626132 B/op	    2972 allocs/op
+BenchmarkDiscoveryFixtures/typesetting-16                              	      60	   5924225 ns/op	   1.07 MB/s	 1346499 B/op	    9118 allocs/op
+BenchmarkDiscoveryFixtures/drawing-16                                  	      63	   4593924 ns/op	   1.09 MB/s	 1177124 B/op	    7190 allocs/op
+BenchmarkDiscoveryFixtures/transforms-16                               	      49	   7321798 ns/op	   0.92 MB/s	 1927033 B/op	   11804 allocs/op
+BenchmarkDiscoveryFixtures/long_10000-16                               	       1	 558929300 ns/op	   1.92 MB/s	139609712 B/op	  800726 allocs/op
+BenchmarkDiscoveryFixtures/scaling_250-16                              	      10	  37391500 ns/op	   0.98 MB/s	11086766 B/op	   63397 allocs/op
+BenchmarkDiscoveryFixtures/scaling_1000-16                             	       3	 122975167 ns/op	   1.18 MB/s	31510954 B/op	  187435 allocs/op
+BenchmarkDiscoveryFixtures/scaling_4000-16                             	       1	 580932600 ns/op	   1.00 MB/s	126713880 B/op	  703284 allocs/op
+BenchmarkDiscoveryFixtures/scaling_10000-16                            	       1	1151018200 ns/op	   1.26 MB/s	304427456 B/op	 1725493 allocs/op
+PASS
+ok  	assx/internal/lint	42.488s
+goos: windows
+goarch: amd64
+pkg: assx/internal/ass
+cpu: Intel(R) Core(TM) 7 240H
+BenchmarkParseSourceFixtures/dialogue-16         	    8574	     48093 ns/op	 199.80 MB/s	   69632 B/op	     634 allocs/op
+BenchmarkParseSourceFixtures/typesetting-16      	   10000	     25059 ns/op	 253.20 MB/s	   36736 B/op	     345 allocs/op
+BenchmarkParseSourceFixtures/drawing-16          	   16605	     24786 ns/op	 202.25 MB/s	   31232 B/op	     249 allocs/op
+BenchmarkParseSourceFixtures/transforms-16       	   10000	     37372 ns/op	 179.41 MB/s	   37760 B/op	     349 allocs/op
+BenchmarkParseSourceFixtures/long_10000-16       	      62	   5277142 ns/op	 202.99 MB/s	 9690251 B/op	   60246 allocs/op
+BenchmarkParseSourceFixtures/scaling_250-16      	    2598	    110949 ns/op	 331.76 MB/s	  160496 B/op	    1579 allocs/op
+BenchmarkParseSourceFixtures/scaling_1000-16     	     661	    513024 ns/op	 281.99 MB/s	  769986 B/op	    6143 allocs/op
+BenchmarkParseSourceFixtures/scaling_4000-16     	     164	   5304145 ns/op	 109.82 MB/s	 3378444 B/op	   24417 allocs/op
+BenchmarkParseSourceFixtures/scaling_10000-16    	      26	  18273877 ns/op	  79.61 MB/s	 9872535 B/op	   60958 allocs/op
+PASS
+ok  	assx/internal/ass	4.258s
+goos: windows
+goarch: amd64
+pkg: assx/internal/ass/renderer
+cpu: Intel(R) Core(TM) 7 240H
+BenchmarkParseConcreteDialogueFixtures/dialogue-16         	   47320	      5879 ns/op	 645.70 MB/s	    4608 B/op	      96 allocs/op
+BenchmarkParseConcreteDialogueFixtures/typesetting-16      	    4063	     62040 ns/op	  50.16 MB/s	   86593 B/op	     744 allocs/op
+BenchmarkParseConcreteDialogueFixtures/drawing-16          	   11143	     26729 ns/op	  98.17 MB/s	   47552 B/op	     436 allocs/op
+BenchmarkParseConcreteDialogueFixtures/transforms-16       	    8736	     42855 ns/op	  83.54 MB/s	   55904 B/op	     668 allocs/op
+BenchmarkParseConcreteDialogueFixtures/long_10000-16       	      57	   5305995 ns/op	 110.03 MB/s	 8656178 B/op	   86376 allocs/op
+BenchmarkParseConcreteDialogueFixtures/scaling_250-16      	     877	    319547 ns/op	  72.42 MB/s	  623473 B/op	    5204 allocs/op
+BenchmarkParseConcreteDialogueFixtures/scaling_1000-16     	     216	   1323839 ns/op	  70.06 MB/s	 2508445 B/op	   20927 allocs/op
+BenchmarkParseConcreteDialogueFixtures/scaling_4000-16     	      48	   6203650 ns/op	  60.87 MB/s	10331823 B/op	   86258 allocs/op
+BenchmarkParseConcreteDialogueFixtures/scaling_10000-16    	      18	  15264567 ns/op	  61.83 MB/s	25823176 B/op	  215673 allocs/op
+BenchmarkDefaultDocumentFixtures/dialogue-16               	    2533	    221225 ns/op	  43.44 MB/s	  252240 B/op	     771 allocs/op
+BenchmarkDefaultDocumentFixtures/typesetting-16            	    2162	    251596 ns/op	  25.22 MB/s	  146192 B/op	     433 allocs/op
+BenchmarkDefaultDocumentFixtures/drawing-16                	    2116	    176590 ns/op	  28.39 MB/s	  110544 B/op	     320 allocs/op
+BenchmarkDefaultDocumentFixtures/transforms-16             	    2018	    227181 ns/op	  29.51 MB/s	  146512 B/op	     433 allocs/op
+BenchmarkDefaultDocumentFixtures/long_10000-16             	       9	  38656522 ns/op	  27.71 MB/s	24005474 B/op	   70121 allocs/op
+BenchmarkDefaultDocumentFixtures/scaling_250-16            	     318	    930403 ns/op	  39.56 MB/s	  579904 B/op	    1851 allocs/op
+BenchmarkDefaultDocumentFixtures/scaling_1000-16           	      84	   3357325 ns/op	  43.09 MB/s	 2173393 B/op	    7105 allocs/op
+BenchmarkDefaultDocumentFixtures/scaling_4000-16           	      27	  16330041 ns/op	  35.67 MB/s	 9586035 B/op	   28114 allocs/op
+BenchmarkDefaultDocumentFixtures/scaling_10000-16          	      10	  40689730 ns/op	  35.75 MB/s	24399577 B/op	   70121 allocs/op
+PASS
+ok  	assx/internal/ass/renderer	7.120s
+goos: windows
+goarch: amd64
+pkg: assx/internal/semantic
+cpu: Intel(R) Core(TM) 7 240H
+BenchmarkEvaluateDialogue/dialogue-16         	  351098	       784.6 ns/op	4838.04 MB/s	         0 cand/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluateDialogue/typesetting-16      	     555	    634732 ns/op	   4.90 MB/s	         0 cand/op	  514788 B/op	    3600 allocs/op
+BenchmarkEvaluateDialogue/drawing-16          	    1198	    298849 ns/op	   8.78 MB/s	         0 cand/op	  273825 B/op	    1820 allocs/op
+BenchmarkEvaluateDialogue/transforms-16       	     343	    797339 ns/op	   4.49 MB/s	         0 cand/op	  603986 B/op	    4716 allocs/op
+BenchmarkEvaluateDialogue/long_10000-16       	       5	  65209560 ns/op	   8.95 MB/s	         0 cand/op	61789291 B/op	  449585 allocs/op
+BenchmarkEvaluateDialogue/scaling_250-16      	      73	   5422911 ns/op	   4.27 MB/s	       500.0 cand/op	 4173710 B/op	   29076 allocs/op
+BenchmarkEvaluateDialogue/scaling_1000-16     	      18	  17921044 ns/op	   5.18 MB/s	      2000 cand/op	16760956 B/op	  116761 allocs/op
+BenchmarkEvaluateDialogue/scaling_4000-16     	       4	  67199725 ns/op	   5.62 MB/s	      8000 cand/op	68850368 B/op	  479597 allocs/op
+BenchmarkEvaluateDialogue/scaling_10000-16    	       1	 518430200 ns/op	   1.82 MB/s	     20000 cand/op	172238160 B/op	 1200377 allocs/op
+PASS
+ok  	assx/internal/semantic	3.897s
+goos: windows
+goarch: amd64
+pkg: assx/internal/lint
+cpu: Intel(R) Core(TM) 7 240H
+BenchmarkAnalyzeDocumentFixtures/dialogue-16   	     222	   1321742 ns/op	   7.27 MB/s	         0 cand/op	 1380338 B/op	    5584 allocs/op
+BenchmarkAnalyzeDocumentFixtures/typesetting-16         	      27	  10853989 ns/op	   0.58 MB/s	        16.00 cand/op	10204062 B/op	   40903 allocs/op
+BenchmarkAnalyzeDocumentFixtures/drawing-16             	      78	   4034060 ns/op	   1.24 MB/s	         8.000 cand/op	 3902676 B/op	   17734 allocs/op
+BenchmarkAnalyzeDocumentFixtures/transforms-16          	     100	   3635153 ns/op	   1.84 MB/s	        16.00 cand/op	 3368246 B/op	   17259 allocs/op
+BenchmarkAnalyzeDocumentFixtures/long_10000-16          	       1	 262196600 ns/op	   4.09 MB/s	      1776 cand/op	249038536 B/op	 1101131 allocs/op
+BenchmarkAnalyzeDocumentFixtures/scaling_250-16         	       3	 113252467 ns/op	   0.33 MB/s	       480.0 cand/op	134517850 B/op	  500800 allocs/op
+BenchmarkAnalyzeDocumentFixtures/scaling_1000-16        	       6	  51265733 ns/op	   2.82 MB/s	      1924 cand/op	51089720 B/op	  255336 allocs/op
+BenchmarkAnalyzeDocumentFixtures/scaling_4000-16        	       2	 630399450 ns/op	   0.92 MB/s	      7647 cand/op	195938788 B/op	  927264 allocs/op
+BenchmarkAnalyzeDocumentFixtures/scaling_10000-16       	       1	1385676000 ns/op	   1.05 MB/s	     19136 cand/op	471526160 B/op	 2262131 allocs/op
+BenchmarkAnalyzeDocumentFixtures/late_candidate_failure_250-16         	       1	 321794400 ns/op	   0.08 MB/s	       750.0 cand/op	125586640 B/op	  486924 allocs/op
+BenchmarkAnalyzeDocumentFixtures/late_candidate_failure_1000-16        	       2	 236109500 ns/op	   0.45 MB/s	      3000 cand/op	89562464 B/op	  429202 allocs/op
+BenchmarkAnalyzeDocumentFixtures/late_candidate_failure_4000-16        	       1	 982275700 ns/op	   0.43 MB/s	     12000 cand/op	363751328 B/op	 1683679 allocs/op
+BenchmarkAnalyzeDocumentFixtures/late_candidate_failure_10000-16       	       1	2063331600 ns/op	   0.51 MB/s	     30000 cand/op	915264912 B/op	 4192549 allocs/op
+BenchmarkAnalyzeDocumentFixtures/style_edit_proof_250-16               	       1	 287184300 ns/op	   0.09 MB/s	       751.0 cand/op	126815480 B/op	  492600 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/dialogue-16                   	      50	   5969840 ns/op	   1.61 MB/s	 2453857 B/op	   10971 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/typesetting-16                	       9	  39909522 ns/op	   0.16 MB/s	12541472 B/op	   53207 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/drawing-16                    	      15	  17288120 ns/op	   0.29 MB/s	 5288621 B/op	   25067 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/transforms-16                 	      12	  23171358 ns/op	   0.29 MB/s	 5912246 B/op	   32555 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/long_10000-16                 	       1	1445252600 ns/op	   0.74 MB/s	592117160 B/op	 2866727 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/scaling_250-16                	       1	 461056600 ns/op	   0.08 MB/s	152479288 B/op	  589459 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/scaling_1000-16               	       1	 364775400 ns/op	   0.40 MB/s	122567088 B/op	  606419 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/scaling_4000-16               	       1	1280864500 ns/op	   0.45 MB/s	493295776 B/op	 2361914 allocs/op
+BenchmarkParseAndAnalyzeDocumentFixtures/scaling_10000-16              	       1	2833639200 ns/op	   0.51 MB/s	1218597168 B/op	 5849305 allocs/op
+BenchmarkSessionDiscovery/dialogue-16                                  	     100	   3662845 ns/op	   2.62 MB/s	         0 cand/op	 1370943 B/op	    5573 allocs/op
+BenchmarkSessionDiscovery/typesetting-16                               	      67	   6181257 ns/op	   1.03 MB/s	        16.00 cand/op	 1775178 B/op	   10612 allocs/op
+BenchmarkSessionDiscovery/drawing-16                                   	      78	   5340254 ns/op	   0.94 MB/s	         8.000 cand/op	 1493307 B/op	    8273 allocs/op
+BenchmarkSessionDiscovery/transforms-16                                	      66	   7817036 ns/op	   0.86 MB/s	        16.00 cand/op	 2371710 B/op	   13304 allocs/op
+BenchmarkSessionDiscovery/long_10000-16                                	       1	 633721600 ns/op	   1.69 MB/s	      1776 cand/op	218227272 B/op	 1046653 allocs/op
+BenchmarkSessionDiscovery/scaling_250-16                               	       8	  38451025 ns/op	   0.96 MB/s	       480.0 cand/op	13209665 B/op	   71168 allocs/op
+BenchmarkSessionDiscovery/scaling_1000-16                              	       3	 132553333 ns/op	   1.09 MB/s	      1924 cand/op	40136024 B/op	  217643 allocs/op
+BenchmarkSessionDiscovery/scaling_4000-16                              	       1	 488458700 ns/op	   1.19 MB/s	      7647 cand/op	163346776 B/op	  822978 allocs/op
+BenchmarkSessionDiscovery/scaling_10000-16                             	       1	1204794000 ns/op	   1.21 MB/s	     19136 cand/op	397075328 B/op	 2024179 allocs/op
+BenchmarkSessionDiscovery/late_candidate_failure_250-16                	      16	  25772594 ns/op	   1.04 MB/s	       747.0 cand/op	 8626080 B/op	   41172 allocs/op
+BenchmarkSessionDiscovery/late_candidate_failure_1000-16               	       3	  84679600 ns/op	   1.25 MB/s	      2997 cand/op	34424301 B/op	  162016 allocs/op
+BenchmarkSessionDiscovery/late_candidate_failure_4000-16               	       1	 375621300 ns/op	   1.12 MB/s	     11997 cand/op	146086120 B/op	  645328 allocs/op
+BenchmarkSessionDiscovery/late_candidate_failure_10000-16              	       1	 929405300 ns/op	   1.13 MB/s	     29997 cand/op	374142824 B/op	 1612037 allocs/op
+BenchmarkDiscoveryFixtures/dialogue-16                                 	     182	   1836686 ns/op	   5.23 MB/s	  626062 B/op	    2972 allocs/op
+BenchmarkDiscoveryFixtures/typesetting-16                              	      63	   5379195 ns/op	   1.18 MB/s	 1345763 B/op	    9118 allocs/op
+BenchmarkDiscoveryFixtures/drawing-16                                  	      93	   4419410 ns/op	   1.13 MB/s	 1178384 B/op	    7190 allocs/op
+BenchmarkDiscoveryFixtures/transforms-16                               	      46	   5784474 ns/op	   1.16 MB/s	 1928772 B/op	   11805 allocs/op
+BenchmarkDiscoveryFixtures/long_10000-16                               	       1	 602762200 ns/op	   1.78 MB/s	139646384 B/op	  800726 allocs/op
+BenchmarkDiscoveryFixtures/scaling_250-16                              	       9	  35262322 ns/op	   1.04 MB/s	11080625 B/op	   63396 allocs/op
+BenchmarkDiscoveryFixtures/scaling_1000-16                             	       3	 113654033 ns/op	   1.27 MB/s	31547106 B/op	  187446 allocs/op
+BenchmarkDiscoveryFixtures/scaling_4000-16                             	       1	 504645300 ns/op	   1.15 MB/s	126676056 B/op	  703273 allocs/op
+BenchmarkDiscoveryFixtures/scaling_10000-16                            	       1	1172204100 ns/op	   1.24 MB/s	304278768 B/op	 1725466 allocs/op
+PASS
+ok  	assx/internal/lint	40.061s

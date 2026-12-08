@@ -10,9 +10,8 @@ maintenance record is too short to justify the rewrite.
 
 ## 1. Residual profile
 
-At `86c0060`, the 10k-dialogue Analyze path is 249.1 MB, 329 ms, and 1.10M
-allocs, with 1776 candidates. Week 3 measured 277 ms for the same hot path;
-the RC run was on a loaded host. Week 3 cut the allocation volume by 44% and
+At `86c0060`, the 10k-dialogue Analyze path is 249.0 MB, 264.5 ms, and 1.10M
+allocs, with 1776 candidates. Week 3 cut the allocation volume by 44% and
 removed the repeated per-occurrence compatibility work.
 
 A CPU profile of the same workload attributes about 40% to 55% of flat

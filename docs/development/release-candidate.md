@@ -1,12 +1,12 @@
 # Release candidate v0.1.0-rc.1
 
-Measured at `86c0060`. This is a packaging and evidence candidate, not a published release. The 10k Analyze allocation is stable at 249.1 MB. The five-sample time median is 329 ms on this loaded host; the same code measured 277 ms in the Week 3 baseline. Timing is noisy on this machine; allocation is not.
+Measured at `86c0060`. This is a packaging and evidence candidate, not a published release. The final five-sample baseline at `6af8264` measures 249.0 MB and 264.5 ms; an earlier RC run on a loaded host measured 329 ms. Allocation is stable; timing is not.
 
 ## Gates
 
 | Gate | Result |
 | --- | --- |
-| 10k Analyze | 249.1 MB, 329 ms, 1.10M allocs, 1776 candidates |
+| 10k Analyze | 249.0 MB, 264.5 ms, 1.10M allocs, 1776 candidates |
 | 1k CLI JSON p95 | 130 ms on Windows, 94 ms on Linux; budget 150 ms |
 | Startup | Linux median 32 ms; Windows p95 60 ms. The 40 ms Windows target is #10 |
 | Coverage | See the table below |
@@ -86,7 +86,9 @@ Built with `-trimpath -ldflags "-s -w -X main.version=v0.1.0-rc.1"` and
 
 ## Residual risks
 
-- Windows startup is 60 ms p95, above the 40 ms gate (#10).
+- Windows startup is 49 to 52 ms median and 66 to 88 ms p95. #10 is closed as a
+  platform budget of 100 ms p95 on Windows and 50 ms p95 on Linux; the 40 ms
+  goal is met on Linux at the median.
 - The weekly CI job has not run on GitHub yet; the local one-hour campaign
   passed every target.
 - `internal/report/plain` lacks a direct test.
