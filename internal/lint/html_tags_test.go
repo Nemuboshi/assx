@@ -83,7 +83,7 @@ func TestSafeFixRejectsDialogueWithPossibleHTMLTag(t *testing.T) {
 			if !found {
 				t.Fatalf("condition %s is missing", tc.condition)
 			}
-			fixed, count, err := ApplyFixes(doc.Text, findings, false)
+			fixed, count, err := applyDefaultFixes(doc.Text, findings, false)
 			if err != nil || count != 0 || fixed != doc.Text {
 				t.Fatalf("HTML-sensitive edit was applied: count=%d err=%v", count, err)
 			}
@@ -97,7 +97,7 @@ func TestSafeFixRejectsDialogueWithPossibleHTMLTag(t *testing.T) {
 func TestHTMLBarrierKeepsUnrelatedDialoguesFixable(t *testing.T) {
 	doc := htmlFixtureDocDialogues(`{\b0\b0}<{}b>A`, `{\b0\b0}plain`)
 	findings := analyzeDocumentTest(doc)
-	fixed, count, err := ApplyFixes(doc.Text, findings, false)
+	fixed, count, err := applyDefaultFixes(doc.Text, findings, false)
 	if err != nil || count != 1 {
 		t.Fatalf("apply: count=%d err=%v", count, err)
 	}
@@ -128,7 +128,7 @@ func TestHTMLBarrierRejectsCombinedEditGroup(t *testing.T) {
 	if found != 2 {
 		t.Fatalf("empty-block findings = %d, want 2", found)
 	}
-	fixed, count, err := ApplyFixes(doc.Text, findings, false)
+	fixed, count, err := applyDefaultFixes(doc.Text, findings, false)
 	if err != nil || count != 0 || fixed != doc.Text {
 		t.Fatalf("combined edit was applied: count=%d err=%v", count, err)
 	}
@@ -140,7 +140,7 @@ func TestSafeFixKeepsAnUntouchedHTMLTag(t *testing.T) {
 	for _, text := range []string{`{\b0\b0}<b>A`, `{\b0\b0}a < b > c`} {
 		doc := htmlFixtureDoc(text)
 		findings := analyzeDocumentTest(doc)
-		fixed, count, err := ApplyFixes(doc.Text, findings, false)
+		fixed, count, err := applyDefaultFixes(doc.Text, findings, false)
 		if err != nil || count != 1 || fixed == doc.Text {
 			t.Fatalf("%q: count=%d err=%v", text, count, err)
 		}
@@ -154,7 +154,7 @@ func TestSafeFixKeepsOrdinaryLessThanText(t *testing.T) {
 	for _, text := range []string{`{\b0\b0}1 < 2`, `{\b0\b0}no <br> here`, `{\b0\b0}<>`} {
 		doc := htmlFixtureDoc(text)
 		findings := analyzeDocumentTest(doc)
-		fixed, count, err := ApplyFixes(doc.Text, findings, false)
+		fixed, count, err := applyDefaultFixes(doc.Text, findings, false)
 		if err != nil || count == 0 || fixed == doc.Text {
 			t.Fatalf("%q: count=%d err=%v", text, count, err)
 		}
@@ -177,7 +177,7 @@ func TestHTMLBarrierCoversEachVSFilterTarget(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			doc := htmlFixtureDoc(`<{}b>A`)
 			findings := analyzeTargetsTest(doc, tc.value)
-			fixed, count, err := ApplyFixesForTargets(doc.Text, findings, false, tc.value)
+			fixed, count, err := applyFixesForTargets(doc.Text, findings, false, tc.value)
 			if err != nil || count != 0 || fixed != doc.Text {
 				t.Fatalf("HTML-sensitive edit was applied: count=%d err=%v", count, err)
 			}
@@ -190,7 +190,7 @@ func TestHTMLBarrierDoesNotApplyToLibassOnly(t *testing.T) {
 	targets := AnalysisTargets{Primary: libass}
 	doc := htmlFixtureDoc(`{\b0\b0}<b>A`)
 	findings := analyzeTargetsTest(doc, targets)
-	fixed, count, err := ApplyFixesForTargets(doc.Text, findings, false, targets)
+	fixed, count, err := applyFixesForTargets(doc.Text, findings, false, targets)
 	if err != nil || count != 1 || fixed == doc.Text {
 		t.Fatalf("libass-only fix: count=%d err=%v", count, err)
 	}

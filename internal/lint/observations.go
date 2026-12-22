@@ -157,7 +157,7 @@ func applyResolutions(ctx context.Context, source ass.Parsed, targets AnalysisTa
 				return
 			}
 		}
-		rule := RuleFor(d.Condition)
+		rule := ruleFor(d.Condition)
 		if created[key] == nil {
 			created[key] = make(map[string]int)
 		}

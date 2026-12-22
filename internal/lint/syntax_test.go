@@ -1,7 +1,6 @@
 package lint
 
 import (
-	"assx/internal/ass/renderer"
 	"testing"
 )
 
@@ -28,7 +27,7 @@ func TestEmptyOverrideBlockAndOverrideJunk(t *testing.T) {
 		t.Fatalf("empty-block=%d junk=%d diagnostics=%#v", empty, junk, diagnostics)
 	}
 
-	fixed, count, err := ApplyFixes(doc.Text, diagnostics, false)
+	fixed, count, err := applyDefaultFixes(doc.Text, diagnostics, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,8 +38,7 @@ func TestEmptyOverrideBlockAndOverrideJunk(t *testing.T) {
 
 func TestCommentBlockIsNotOverrideJunk(t *testing.T) {
 	text := "{a normal comment}text"
-	dialogue := renderer.Dialogue{Text: text, Line: 1}
-	for _, diagnostic := range Analyze(dialogue) {
+	for _, diagnostic := range analyzeDialogueTest(t, text) {
 		if diagnostic.Condition == IssueOverrideJunk || diagnostic.Condition == IssueEmptyOverrideBlock {
 			t.Fatalf("comment produced override syntax finding: %#v", diagnostic)
 		}

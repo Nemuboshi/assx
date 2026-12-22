@@ -70,22 +70,22 @@ const (
 	UnsafeFix FixSafety = "unsafe"
 )
 
-// RuleFor returns the spec for a condition with Condition bound to the
+// ruleFor returns the spec for a condition with Condition bound to the
 // lookup key. An unknown condition returns the zero spec.
-func RuleFor(condition string) Rule {
+func ruleFor(condition string) Rule {
 	rule := rules[condition]
 	rule.Condition = condition
 	return rule
 }
 
-// HasCondition reports whether a condition has a registered spec.
-func HasCondition(condition string) bool {
+// hasCondition reports whether a condition has a registered spec.
+func hasCondition(condition string) bool {
 	_, ok := rules[condition]
 	return ok
 }
 
-// Conditions returns every registered condition name in lexical order.
-func Conditions() []string {
+// conditions returns every registered condition name in lexical order.
+func conditions() []string {
 	names := make([]string, 0, len(rules))
 	for name := range rules {
 		names = append(names, name)

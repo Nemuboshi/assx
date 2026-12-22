@@ -2,10 +2,12 @@ package lint
 
 import (
 	"assx/internal/ass/renderer"
+	"context"
 	"fmt"
 	"strings"
 	"testing"
 
+	"assx/internal/ass"
 	"assx/internal/edit"
 )
 
@@ -26,6 +28,15 @@ func scaledRedundantStyleDoc(dialogues int) renderer.Document {
 	return defaultDocument(text.String())
 }
 
+func discoverTargetsTest(tb testing.TB, doc renderer.Document, targets AnalysisTargets) []Diagnostic {
+	tb.Helper()
+	session, err := Discover(context.Background(), ass.ParseSource(doc.Text), targets, nil)
+	if err != nil {
+		tb.Fatal(err)
+	}
+	return pendingDiagnostics(session.Findings())
+}
+
 // overlapWork runs the redundant-style suppression path for one document under
 // the primary target and reports the interval comparisons it performed, the
 // suppressed no-effect findings, and the redundant Style-override findings.
@@ -33,7 +44,7 @@ func overlapWork(t *testing.T, dialogues int) (comparisons int, noEffect, redund
 	t.Helper()
 	doc := scaledRedundantStyleDoc(dialogues)
 	before := overlapComparisons.Load()
-	findings := analyzeDocumentForProfile(doc, DefaultAnalysisTargets().Primary, nil)
+	findings := discoverTargetsTest(t, doc, AnalysisTargets{Primary: DefaultAnalysisTargets().Primary})
 	comparisons = int(overlapComparisons.Load() - before)
 	for _, finding := range findings {
 		switch finding.Condition {
@@ -121,7 +132,9 @@ func BenchmarkOverlapSuppressionScaling(b *testing.B) {
 			b.ReportAllocs()
 			before := overlapComparisons.Load()
 			for i := 0; i < b.N; i++ {
-				benchmarkDiagnostics = analyzeDocumentForProfile(doc, profile, nil)
+				if _, err := Discover(context.Background(), ass.ParseSource(doc.Text), AnalysisTargets{Primary: profile}, nil); err != nil {
+					b.Fatal(err)
+				}
 			}
 			b.ReportMetric(float64(overlapComparisons.Load()-before)/float64(b.N), "overlap/op")
 		})

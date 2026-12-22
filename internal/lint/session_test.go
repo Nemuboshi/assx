@@ -311,7 +311,7 @@ func TestSessionLateBarrierRevokesLastDialogue(t *testing.T) {
 	if proved != 747 {
 		t.Fatalf("proved=%d, want 747", proved)
 	}
-	fixed, count, err := ApplyFixes(doc.Text, authorized, false)
+	fixed, count, err := applyDefaultFixes(doc.Text, authorized, false)
 	if err != nil || count != 747 || !strings.Contains(fixed, `\mystery`) {
 		t.Fatalf("session application: count=%d err=%v", count, err)
 	}
@@ -401,7 +401,7 @@ func TestSessionEagerAndDeferredMatch(t *testing.T) {
 					t.Fatalf("%s candidate %d JSON differs from eager bytes", test.name, i)
 				}
 			}
-			eagerFixed, eagerCount, err := ApplyFixes(text, eager, false)
+			eagerFixed, eagerCount, err := applyDefaultFixes(text, eager, false)
 			if err != nil {
 				t.Fatal(err)
 			}

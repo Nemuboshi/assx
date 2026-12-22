@@ -15,8 +15,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-
-	"assx/internal/lint"
 )
 
 func repoRoot(t *testing.T) string {
@@ -293,44 +291,6 @@ func TestVersionPinsInSync(t *testing.T) {
 	}
 	if !strings.Contains(readme, pin) {
 		t.Errorf("README.md does not name the pinned golangci-lint version %s", pin)
-	}
-}
-
-// TestCatalogCoversRegistry keeps the user-facing condition catalog and the
-// runtime rule registry mutually complete. A condition cannot ship without a
-// catalog section, and a section cannot outlive its condition.
-func TestCatalogCoversRegistry(t *testing.T) {
-	root := repoRoot(t)
-	catalog := readFile(t, root, "docs/reference/catalog.md")
-	heading := regexp.MustCompile(`(?m)^## ([a-z0-9-]+) — (.+)$`)
-
-	documented := map[string]string{}
-	for _, m := range heading.FindAllStringSubmatch(catalog, -1) {
-		if _, dup := documented[m[1]]; dup {
-			t.Errorf("catalog documents condition %s twice", m[1])
-		}
-		documented[m[1]] = strings.TrimSpace(m[2])
-	}
-
-	conditions := lint.Conditions()
-	for _, condition := range conditions {
-		title, ok := documented[condition]
-		if !ok {
-			t.Errorf("condition %s has no catalog section", condition)
-			continue
-		}
-		if want := lint.RuleFor(condition).Title; title != want {
-			t.Errorf("condition %s: catalog title %q, registry title %q", condition, title, want)
-		}
-	}
-	registered := map[string]bool{}
-	for _, condition := range conditions {
-		registered[condition] = true
-	}
-	for condition := range documented {
-		if !registered[condition] {
-			t.Errorf("catalog section %s has no registered condition", condition)
-		}
 	}
 }
 

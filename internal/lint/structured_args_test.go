@@ -35,7 +35,7 @@ func TestStructuredTailFindingsHaveNoSafeFix(t *testing.T) {
 			if !found {
 				t.Fatalf("condition %s is missing", tc.condition)
 			}
-			fixed, count, err := ApplyFixes(doc.Text, findings, false)
+			fixed, count, err := applyDefaultFixes(doc.Text, findings, false)
 			if err != nil || count != 0 || fixed != doc.Text {
 				t.Fatalf("structured tail fix was applied: count=%d err=%v", count, err)
 			}
@@ -48,7 +48,7 @@ func TestStructuredTailFindingsHaveNoSafeFix(t *testing.T) {
 func TestMalformedTagKeepsOtherDialoguesFixable(t *testing.T) {
 	doc := htmlFixtureDocDialogues(`{\pos(10junk,20)}A`, `{\b0\b0}plain`)
 	findings := analyzeDocumentTest(doc)
-	fixed, count, err := ApplyFixes(doc.Text, findings, false)
+	fixed, count, err := applyDefaultFixes(doc.Text, findings, false)
 	if err != nil || count != 1 {
 		t.Fatalf("apply: count=%d err=%v", count, err)
 	}

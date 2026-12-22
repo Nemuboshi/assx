@@ -47,8 +47,7 @@ func TestScopedValidityPreservesDefaultStrictness(t *testing.T) {
 		{"mod", mod, false, false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			dialogue := renderer.Dialogue{Line: 1, Text: `{\pos(1,2,3)}A`}
-			ds := AnalyzeForRenderer(dialogue, tt.profile)
+			ds := pendingDiagnostics(analyzeDialoguePendingTest(t, `{\pos(1,2,3)}A`, tt.profile))
 			if hasIssue(ds, IssueArgumentCount) != tt.invalid ||
 				hasIssue(ds, IssueRendererUnresolved) != tt.unresolved {
 				t.Fatalf("scoped diagnostics: %#v", ds)
@@ -60,7 +59,7 @@ func TestScopedValidityPreservesDefaultStrictness(t *testing.T) {
 			}
 		})
 	}
-	if !hasIssue(Analyze(renderer.Dialogue{Line: 1, Text: `{\pos(1,2,3)}A`}), IssueArgumentCount) {
+	if !hasIssue(analyzeDialogueTest(t, `{\pos(1,2,3)}A`), IssueArgumentCount) {
 		t.Fatal("default parser silently accepted VSFilterMod-only arity")
 	}
 }
@@ -69,21 +68,24 @@ func TestScopedPrefixCollisionsAndJunk(t *testing.T) {
 	lib, xy, mod := scopedProfiles(t)
 	for _, raw := range []string{`\fsvp6`, `\frs10`, `\blend(add)`} {
 		for _, traditional := range []renderer.Profile{lib, xy} {
-			got := AnalyzeForRenderer(renderer.Dialogue{Line: 3, Text: "{" + raw + "}X"}, traditional)
+			got := pendingDiagnostics(analyzeDialoguePendingTest(t, "{"+raw+"}X", traditional))
 			if !hasIssue(got, IssueInvalidValue) {
 				t.Errorf("%s %s lost invalid consumed-prefix value: %#v", traditional.Kind(), raw, got)
 			}
-			if hasIssue(got, IssueUnknownTag) || hasIssue(got, IssueVSFilterModTag) {
+			if hasIssue(got, IssueUnknownTag) {
 				t.Errorf("%s %s confused shadowing with global name lookup: %#v", traditional.Kind(), raw, got)
 			}
+			if !hasIssue(got, IssueVSFilterModTag) {
+				t.Errorf("%s %s lost the Mod-only portability warning: %#v", traditional.Kind(), raw, got)
+			}
 		}
-		got := AnalyzeForRenderer(renderer.Dialogue{Line: 3, Text: "{" + raw + "}X"}, mod)
+		got := pendingDiagnostics(analyzeDialoguePendingTest(t, "{"+raw+"}X", mod))
 		if hasIssue(got, IssueInvalidValue) || hasIssue(got, IssueUnknownTag) || hasIssue(got, IssueVSFilterModTag) {
 			t.Errorf("mod %s uses the wrong command: %#v", raw, got)
 		}
 	}
 	for _, profile := range []renderer.Profile{lib, xy, mod} {
-		ds := AnalyzeForRenderer(renderer.Dialogue{Line: 1, Text: `{\fs20junk}A`}, profile)
+		ds := pendingDiagnostics(analyzeDialoguePendingTest(t, `{\fs20junk}A`, profile))
 		if !hasIssue(ds, IssueOverrideJunk) {
 			t.Errorf("%s missing consumed suffix diagnostic: %#v", profile.Kind(), ds)
 		}
@@ -94,13 +96,13 @@ func TestScopedMalformedFormsNestedAndState(t *testing.T) {
 	lib, xy, mod := scopedProfiles(t)
 	for _, profile := range []renderer.Profile{lib, xy, mod} {
 		for _, raw := range []string{`{\clip(1,2,3)}A`, `{\iclip(1,2,3)}A`} {
-			if ds := AnalyzeForRenderer(renderer.Dialogue{Line: 1, Text: raw}, profile); !hasIssue(ds, IssueArgumentCount) {
+			if ds := pendingDiagnostics(analyzeDialoguePendingTest(t, raw, profile)); !hasIssue(ds, IssueArgumentCount) {
 				t.Errorf("%s malformed clip %q: %#v", profile.Kind(), raw, ds)
 			}
 		}
 	}
 	for _, profile := range []renderer.Profile{lib, xy} {
-		got := AnalyzeForRenderer(renderer.Dialogue{Line: 1, Text: `{\t(0,100,\pos(1,2,3))}A`}, profile)
+		got := pendingDiagnostics(analyzeDialoguePendingTest(t, `{\t(0,100,\pos(1,2,3))}A`, profile))
 		if !hasIssue(got, IssueArgumentCount) {
 			t.Errorf("%s nested invalid position escaped validation: %#v", profile.Kind(), got)
 		}
@@ -111,7 +113,7 @@ func TestScopedMalformedFormsNestedAndState(t *testing.T) {
 	}{
 		{lib, false}, {xy, false}, {mod, false},
 	} {
-		got := AnalyzeForRenderer(renderer.Dialogue{Line: 1, Text: `{\pos(1,2,3)\pos(4,5)}A`}, tt.profile)
+		got := pendingDiagnostics(analyzeDialoguePendingTest(t, `{\pos(1,2,3)\pos(4,5)}A`, tt.profile))
 		if hasIssue(got, IssueNoEffect) != tt.wantNoEffect {
 			t.Errorf("%s first-wins semantics: %#v", tt.profile.Kind(), got)
 		}
@@ -167,7 +169,7 @@ func TestScopedDocumentConsumersAndJSON(t *testing.T) {
 
 func TestScopedDrawingAndSyntaxSurviveMigration(t *testing.T) {
 	lib, _, _ := scopedProfiles(t)
-	ds := AnalyzeForRenderer(renderer.Dialogue{Line: 1, Text: `{\p1}m 0 {\fs20}l 3{\p0}X{garbage\fs20}{\fnArial`}, lib)
+	ds := pendingDiagnostics(analyzeDialoguePendingTest(t, `{\p1}m 0 {\fs20}l 3{\p0}X{garbage\fs20}{\fnArial`, lib))
 	if !hasIssue(ds, IssueMalformedDrawing) || !hasIssue(ds, IssueOverrideJunk) ||
 		!hasIssue(ds, IssueUnterminatedBlock) {
 		t.Fatalf("lost drawing/override syntax checks: %#v", ds)
@@ -211,14 +213,14 @@ func TestScopedDiagnosticLocationsAndCertainty(t *testing.T) {
 		{mod, `{\posBogus}A`, IssueRendererUnresolved, "pos", Warning},
 		{lib, `{\pos(1,2}A`, IssueRendererUnresolved, "pos", Warning},
 	} {
-		ds := AnalyzeForRenderer(renderer.Dialogue{Line: 7, Text: tc.source}, tc.profile)
+		ds := pendingDiagnostics(analyzeDialoguePendingTest(t, tc.source, tc.profile))
 		found := false
 		for _, d := range ds {
 			if d.Condition != tc.id {
 				continue
 			}
 			found = true
-			if d.Line != 7 || d.Column != 3 || d.Tag != tc.tag || d.Severity != tc.severity {
+			if d.Line != 13 || d.Column != 3 || d.Tag != tc.tag || d.Severity != tc.severity {
 				t.Errorf("%s %q mislocated diagnostic: %#v", tc.profile.Kind(), tc.source, d)
 			}
 		}
@@ -230,9 +232,12 @@ func TestScopedDiagnosticLocationsAndCertainty(t *testing.T) {
 
 func TestScopedExistingConsumerJSONContext(t *testing.T) {
 	_, xy, _ := scopedProfiles(t)
-	got := AnalyzeNoEffectsForRenderer(renderer.Dialogue{
-		Line: 1, Text: `{\pos(1,2)\pos(3,4)}A`,
-	}, xy)
+	var got []Diagnostic
+	for _, finding := range analyzeDialoguePendingTest(t, `{\pos(1,2)\pos(3,4)}A`, xy) {
+		if finding.Diagnostic.Condition == IssueNoEffect {
+			got = append(got, finding.Diagnostic)
+		}
+	}
 	if len(got) != 1 || got[0].RendererNames() != ProfileScope(xy) {
 		t.Fatalf("renderer-local no-effect omitted scope: %#v", got)
 	}

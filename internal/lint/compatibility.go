@@ -10,26 +10,6 @@ import (
 	"assx/internal/semantic"
 )
 
-// AnalyzeCompatibility reports differential observations separately from
-// validity analysis. Nil targets selects libass + xy-VSFilter. The typed
-// semantic comparison also exposes equivalent observations for API consumers.
-// Compatibility findings never authorize edits or change default Analyze.
-func AnalyzeCompatibility(dialogue renderer.Dialogue, profiles []renderer.Profile) []Diagnostic {
-	findings := semantic.CompareDialogue(ass.ParseConcreteDialogue(dialogue.Text), profiles, semantic.EvaluationOptions{})
-	diagnostics := compatibilityDiagnostics(findings, func(span ass.ConcreteSpan) (int, int) { return dialogue.Line, span.Start + 1 })
-	for i := range diagnostics {
-		span := diagnostics[i].SourceSpan.AtDocumentOffset(dialogue.TextStart)
-		diagnostics[i].SourceSpan = &span
-	}
-	return diagnostics
-}
-
-// AnalyzeDocumentCompatibility uses the lossless document, including records
-// the document view cannot represent. All positions refer to doc.Text byte offsets.
-func AnalyzeDocumentCompatibility(doc renderer.Document, profiles []renderer.Profile) []Diagnostic {
-	return analyzeDocumentCompatibility(doc, nil, profiles, semantic.ComparisonMode{})
-}
-
 // analyzeDocumentCompatibility converts findings with a request-supplied
 // concrete document and comparison mode. A nil tree parses doc.Text.
 // A single profile has no pair to compare, so it emits no finding.
@@ -73,7 +53,7 @@ func compatibilityDiagnostics(findings []semantic.CompatibilityFinding, location
 			continue
 		}
 		seen[k] = true
-		rule := RuleFor(condition)
+		rule := ruleFor(condition)
 		line, column := location(finding.Source)
 		out = append(out, Diagnostic{
 			Condition: condition, Scenario: finding.Dimension,

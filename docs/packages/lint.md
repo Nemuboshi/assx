@@ -4,18 +4,25 @@ The run order and the proof boundary are in [the lint pipeline](../architecture/
 
 ## Current API boundary
 
-`lint.AnalyzeForRenderer(dialogue, profile)` evaluates a **single pinned
-renderer** for one dialogue. Document analysis runs through
-`lint.Discover` and checks headers, event fields, Style definitions/references,
-drawing syntax, and karaoke timing. These observation-only paths do not
-authorize edits.
+`lint.Discover` is the only analysis entry. It accepts a parsed document, an
+analysis target set, and a rule policy. It checks headers, event fields, Style
+definitions and references, drawing syntax, karaoke timing, and compatibility.
+It returns a `Session`. There is no per-renderer entry and no single-dialogue
+entry. A single-profile `Discover` call supplies renderer-local observations.
+
+`Session` has five methods: `PrimaryView`, `Findings`, `ProveFixes`,
+`ApplyFixes`, and `ReleaseProofCache`. `Findings` returns pending diagnostics.
+Pending diagnostics have no edits and no fix safety. `ProveFixes` proves the
+selected fix candidates for the target set. `ApplyFixes` applies only the
+proved edits and checks the source and the target policy again.
+
 `Discover` accepts a primary profile and compatibility profiles.
 VSFilter primaries project fixed ASS v4+ record slots, including when Format fields differ.
 Style and Dialogue rows form separate groups.
 A group projects only when every row has a known ASS v4+ layout.
 Unknown groups keep the parser's original fields. This is not a complete renderer
 loader.
-`Analyze` (one dialogue) and `Discover` (one document) call the same concrete/profile pipeline with libass primary and xy-VSFilter compatibility.
+All paths use the same concrete/profile pipeline.
 There is no historical input adapter or duplicate semantic path.
 
 Only the renderer-neutral concrete syntax tree is used for naming and
@@ -45,12 +52,11 @@ replaces the derived severity and can disable the condition entirely.
 
 ## Diagnostic scope and policy
 
-- A single-profile analysis never supplies SafeFix edits or an edit safety
-  classification. This holds for shared document checks and for the no-effect,
-  redundant-style, and font APIs.
-- Target-configured analysis supplies fixes only after it proves every requested
-  profile. Application recomputes the authorized edits under the same primary and
-  compatibility policy.
+- Discovery supplies no edits and no fix safety. Pending findings from
+  `Session.Findings` carry neither.
+- A proof authorizes edits for the selected targets only. A single-profile
+  session can prove SafeFix edits for that profile. Application recomputes the
+  authorized edits under the same primary and compatibility policy.
 - A finding lists the observations that decided it, primary first. A compared
   observation appears for resolution-level conditions and for the value checks
   that run per finding.
@@ -78,7 +84,7 @@ replaces the derived severity and can disable the condition entirely.
 
 The [condition catalog](../reference/catalog.md) defines each condition, its
 scenario space, and its limits. The profile page owns prefix collisions
-and build availability: [profiles](profiles.md). The comparison APIs own
+and build availability: [profiles](profiles.md). The compatibility page owns
 differential results: [compatibility](compatibility.md).
 
 ## Regression and performance

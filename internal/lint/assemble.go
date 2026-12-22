@@ -218,10 +218,6 @@ func isBehaviorCondition(condition string) bool {
 	return false
 }
 
-// IsComparisonCondition reports whether a condition exists only because two
-// renderers were compared.
-func IsComparisonCondition(condition string) bool { return isBehaviorCondition(condition) }
-
 // behaviorCondition maps one comparison dimension to its condition.
 func behaviorCondition(dimension string) string {
 	switch {

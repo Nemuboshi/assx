@@ -15,6 +15,13 @@ func borderStyleDocument(border, scaleX, scaleY, outline string) string {
 		fmt.Sprintf("Style: Default,Arial,32,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,0,0,0,0,%s,%s,0,0,%s,%s,0,2,20,20,20,1\n", scaleX, scaleY, border, outline)
 }
 
+func targetsForProfiles(profiles []renderer.Profile) AnalysisTargets {
+	if len(profiles) == 0 {
+		return DefaultAnalysisTargets()
+	}
+	return AnalysisTargets{Primary: profiles[0], Compatibility: profiles[1:]}
+}
+
 func TestStyleBorderCompatibilityRules(t *testing.T) {
 	libass, _ := renderer.Standard(renderer.Libass)
 	xy, _ := renderer.Standard(renderer.XYVSFilter)
@@ -71,12 +78,12 @@ func TestStyleBorderCompatibilityRules(t *testing.T) {
 				outline = "2"
 			}
 			source := borderStyleDocument(tc.border, x, y, outline)
-			findings := diagnosticsForIDs(AnalyzeDocumentCompatibility(defaultDocument(source), tc.profiles), IssueStyleBoxGeometry, IssueStyleBorderMode)
+			findings := diagnosticsForIDs(analyzeTargetsTest(defaultDocument(source), targetsForProfiles(tc.profiles)), IssueStyleBoxGeometry, IssueStyleBorderMode)
 			if len(findings) != tc.count {
 				t.Fatalf("got %d findings, want %d: %#v", len(findings), tc.count, findings)
 			}
 			for _, finding := range findings {
-				if finding.Condition != tc.id || finding.Severity != Warning || finding.Description != RuleFor(tc.id).Description || finding.Fix != RuleFor(tc.id).Fix {
+				if finding.Condition != tc.id || finding.Severity != Warning || finding.Description != ruleFor(tc.id).Description || finding.Fix != ruleFor(tc.id).Fix {
 					t.Fatalf("wrong rule metadata: %#v", finding)
 				}
 				if finding.FixSafety != "" || len(finding.Edits) != 0 || finding.FixProof != nil {
@@ -103,7 +110,7 @@ func TestStyleBorderWarningsUsePhysicalFieldsAndNeverEdit(t *testing.T) {
 		t.Fatalf("wrong physical field: %#v", d)
 	}
 	for _, unsafe := range []bool{false, true} {
-		fixed, count, err := ApplyFixes(source, warnings, unsafe)
+		fixed, count, err := applyDefaultFixes(source, warnings, unsafe)
 		if err != nil || count != 0 || fixed != source {
 			t.Fatalf("warning changed source: count=%d err=%v", count, err)
 		}
@@ -123,7 +130,7 @@ func TestStyleBorderComparisonKeepsIndependentLayoutFindings(t *testing.T) {
 		source := borderStyleDocument(tc.border, tc.scale, "100", "2")
 		source = strings.Replace(source, borderStyleFormat, borderStyleFormat+", Justify", 1)
 		source = strings.TrimSuffix(source, "\n") + ",0\n"
-		findings := AnalyzeDocumentCompatibility(defaultDocument(source), []renderer.Profile{libass, mod})
+		findings := analyzeTargetsTest(defaultDocument(source), AnalysisTargets{Primary: libass, Compatibility: []renderer.Profile{mod}})
 		if len(diagnosticsForIDs(findings, tc.id)) != 1 || len(diagnosticsForIDs(findings, ConditionLayout)) != 1 {
 			t.Fatalf("layout and BorderStyle differences must remain separate: %#v", findings)
 		}
@@ -141,7 +148,7 @@ func TestStyleBorderCompatibilitySkipsUnresolvedRows(t *testing.T) {
 		strings.Replace(base, ",20,20,20,1\n", "\n", 1),
 	}
 	for _, source := range cases {
-		findings := diagnosticsForIDs(AnalyzeDocumentCompatibility(defaultDocument(source), nil), IssueStyleBorderMode, IssueStyleBoxGeometry)
+		findings := diagnosticsForIDs(analyzeDocumentTest(defaultDocument(source)), IssueStyleBorderMode, IssueStyleBoxGeometry)
 		if len(findings) != 0 {
 			t.Fatalf("unresolved or different layouts produced a field comparison: %#v", findings)
 		}

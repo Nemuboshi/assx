@@ -37,10 +37,6 @@ var (
 	styleColourDecimalDigit   = regexp.MustCompile(`^[+-]?[0-9]`)
 )
 
-func AnalyzeStyles(doc renderer.Document) []Diagnostic {
-	return proveSafeFixes(doc, analyzeStyles(doc), defaultFixTargets())
-}
-
 func analyzeStyles(doc renderer.Document) []Diagnostic {
 	var out []Diagnostic
 	sections := styleSections(doc)
@@ -141,7 +137,7 @@ func styleColourMalformed(value string) bool {
 }
 
 func styleDiagnostic(id string, field renderer.StyleField, name, replacement string) Diagnostic {
-	rule := RuleFor(id)
+	rule := ruleFor(id)
 	diagnostic := Diagnostic{
 		Condition: rule.Condition, Severity: rule.Severity, FixSafety: rule.FixSafety,
 		Title: rule.Title, Description: rule.Description, Fix: rule.Fix,

@@ -121,15 +121,15 @@ input signatures, or the modeled renderer fields change.
 All default and explicit-profile consumers use `EvaluateResolved`.
 The primary renderer determines invocation validity.
 Compatibility comparison and SafeFix checks use the normalized requested profile set.
-Consumers can request renderer-local observations:
+Renderer-local observations come from a single-profile `lint.Discover` session:
 
-- `lint.AnalyzeNoEffectsForRenderer` for no-effect observations;
-- `lint.AnalyzeRedundantStyleOverridesForRenderer` for redundant-style;
-- `fontcheck.ExtractUsages` for font state, uncertainty, source spans, and drawing visibility.
+- the session's findings supply no-effect and redundant-style observations;
+- `fontcheck.ExtractUsages` supplies font state, uncertainty, source spans, and drawing visibility.
 
-These observations carry no automatic edits. no-effect owns tag-level no-effect
-diagnostics. redundant-style owns the grouping and edit policy for Style-equivalent
-runs. Both read this evaluator. Plain Dialogue lines bypass it.
+Discovery supplies no automatic edits. no-effect owns tag-level no-effect
+diagnostics. redundant-style owns the grouping and edit policy for
+Style-equivalent runs. Both read this evaluator. Plain Dialogue lines bypass
+it.
 
 See [lint](lint.md)
 for validity diagnostics, [compatibility](compatibility.md) for renderer

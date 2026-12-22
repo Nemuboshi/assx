@@ -29,25 +29,11 @@ var (
 // and discard the event (STS.cpp:1284-1301).
 var eventTimeShape = regexp.MustCompile(`^[+-]?\d+:[+-]?\d+:[+-]?\d+\.[+-]?\d+$`)
 
-// AnalyzeEventFields checks the Events Format line and every parsed event
-// field against what libass and VSFilter actually do with it.
-func AnalyzeEventFields(doc renderer.Document) []Diagnostic {
-	return analyzeEventFields(doc, DefaultAnalysisTargets().Primary, true)
-}
-
-// AnalyzeEventFieldsForRenderer keeps the shared document-level checks while
-// obtaining karaoke timing from the selected profile, not the legacy tags.
-func AnalyzeEventFieldsForRenderer(doc renderer.Document, profile renderer.Profile) []Diagnostic {
-	return scopeDiagnostics(analyzeEventFields(doc, profile, true), profile)
-}
-
-// includeKaraoke is false only when the document's single shared P05
-// evaluation has a karaoke observer attached in analyzeResolvedDialogue.
-func analyzeEventFields(doc renderer.Document, profile renderer.Profile, includeKaraoke bool) []Diagnostic {
+func analyzeEventFields(doc renderer.Document) []Diagnostic {
 	diagnostics := eventFormatFindings(doc)
 	for _, dialogue := range doc.Dialogues {
 		if dialogue.MissingFields {
-			rule := RuleFor(IssueShortEvent)
+			rule := ruleFor(IssueShortEvent)
 			column := len("Dialogue:") + 1
 			if field, ok := dialogue.Field("layer"); ok {
 				column = field.Start - dialogue.LineStart + 1
@@ -67,16 +53,13 @@ func analyzeEventFields(doc renderer.Document, profile renderer.Profile, include
 		diagnostics = append(diagnostics, analyzeEventDuration(dialogue)...)
 		diagnostics = append(diagnostics, analyzeLayer(dialogue)...)
 		diagnostics = append(diagnostics, analyzeEffect(dialogue)...)
-		if includeKaraoke {
-			diagnostics = append(diagnostics, analyzeKaraokeForRenderer(dialogue, profile)...)
-		}
 	}
 	return diagnostics
 }
 
 func eventFormatFindings(doc renderer.Document) []Diagnostic {
 	var diagnostics []Diagnostic
-	rule := RuleFor(IssueEventFormat)
+	rule := ruleFor(IssueEventFormat)
 	for _, raw := range doc.Lines {
 		if raw.Section != "events" {
 			continue
@@ -129,7 +112,7 @@ func analyzeTimecodes(dialogue renderer.Dialogue) []Diagnostic {
 		if eventTimeShape.MatchString(value) {
 			continue
 		}
-		rule := RuleFor(IssueTimecode)
+		rule := ruleFor(IssueTimecode)
 		diagnostics = append(diagnostics, Diagnostic{
 			Condition: rule.Condition, Severity: rule.Severity, Title: rule.Title, Description: rule.Description,
 			Fix: rule.Fix, Line: dialogue.Line, Column: field.Start - dialogue.LineStart + 1, Field: name,
@@ -147,7 +130,7 @@ func analyzeEventDuration(dialogue renderer.Dialogue) []Diagnostic {
 		return nil
 	}
 	field, _ := dialogue.Field("end")
-	rule := RuleFor(IssueEventDuration)
+	rule := ruleFor(IssueEventDuration)
 	detail := "Start and End are equal, so the event has zero duration and never renders."
 	if start > end {
 		detail = "End is earlier than Start; libass keeps an event that never matches any frame and VSFilter drops the entry while parsing."
@@ -168,7 +151,7 @@ func analyzeLayer(dialogue renderer.Dialogue) []Diagnostic {
 	if eventInteger(value) {
 		return nil
 	}
-	rule := RuleFor(IssueEventLayer)
+	rule := ruleFor(IssueEventLayer)
 	detail := fmt.Sprintf("The Layer value %q has no leading integer; libass silently uses layer 0 while VSFilter rejects the line.", value)
 	if value == "" {
 		detail = "The Layer field is empty; libass silently uses layer 0 while VSFilter rejects the line."
@@ -180,20 +163,8 @@ func analyzeLayer(dialogue renderer.Dialogue) []Diagnostic {
 	}}
 }
 
-// analyzeKaraoke walks the karaoke cursor (syllable timeline) the way both
-// engines do and warns when it runs past the event duration, leaving trailing
-// syllables stuck un-highlighted. It only models the shared cursor: every
-// \k/\K/\kf/\ko advances the timeline by its argument in centiseconds (default
-// 100 cs = 1000 ms). Word boundaries advance the sweep start but not the total,
-// so they do not change the sum. \kt is a v4++ absolute reset whose exact
-// semantics differ between engines, and a VSFilterMod-only tag can rewrite
-// timing, so both cases bail to avoid a false claim.
-func analyzeKaraokeForRenderer(dialogue renderer.Dialogue, profile renderer.Profile) []Diagnostic {
-	return analyzeKaraokeWithCursor(dialogue, func() (int64, bool) {
-		return karaokeCursorResolved(ass.ParseConcreteDialogue(dialogue.Text), profile)
-	})
-}
-
+// analyzeKaraokeWithCursor warns when the karaoke cursor runs past the event
+// duration, leaving trailing syllables stuck un-highlighted.
 func analyzeKaraokeWithCursor(dialogue renderer.Dialogue, findCursor func() (int64, bool)) []Diagnostic {
 	start, startOK := dialogueTime(dialogue, "start")
 	end, endOK := dialogueTime(dialogue, "end")
@@ -211,7 +182,7 @@ func analyzeKaraokeWithCursor(dialogue renderer.Dialogue, findCursor func() (int
 	if cursor <= duration {
 		return nil
 	}
-	rule := RuleFor(IssueKaraoke)
+	rule := ruleFor(IssueKaraoke)
 	field, _ := dialogue.Field("end")
 	return []Diagnostic{{
 		Condition: rule.Condition, Severity: rule.Severity, Title: rule.Title, Description: rule.Description,
@@ -255,7 +226,7 @@ func analyzeEffect(dialogue renderer.Dialogue) []Diagnostic {
 	effect, params := splitEffect(value)
 	canonical, recognized := knownEffect(effect)
 	if !recognized {
-		rule := RuleFor(IssueEffectField)
+		rule := ruleFor(IssueEffectField)
 		return []Diagnostic{{
 			Condition: rule.Condition, Severity: rule.Severity, Title: rule.Title, Description: rule.Description,
 			Fix: rule.Fix, Line: dialogue.Line, Column: field.Start - dialogue.LineStart + 1, Field: "Effect",
@@ -263,7 +234,7 @@ func analyzeEffect(dialogue renderer.Dialogue) []Diagnostic {
 			Sources: rule.Sources, SourceSpan: &ass.ConcreteSpan{Start: field.Start, End: field.End},
 		}}
 	}
-	rule := RuleFor(IssueEffectField)
+	rule := ruleFor(IssueEffectField)
 	if effect != canonical {
 		return []Diagnostic{{
 			Condition: rule.Condition, Severity: Warning, Title: rule.Title, Description: rule.Description,

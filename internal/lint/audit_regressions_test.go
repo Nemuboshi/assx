@@ -31,14 +31,14 @@ func TestSafeFixRendererRegressions(t *testing.T) {
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
 			doc := parseStyleOverrideText(test.format, test.style, test.text)
-			fixed, _, err := ApplyFixes(doc.Text, analyzeDocumentTest(doc), false)
+			fixed, _, err := applyDefaultFixes(doc.Text, analyzeDocumentTest(doc), false)
 			if err != nil {
 				t.Fatal(err)
 			}
 			if got := defaultDocument(fixed).Dialogues[0].Text; got != test.want {
 				t.Fatalf("fixed text = %q, want %q", got, test.want)
 			}
-			second, count, err := ApplyFixes(fixed, analyzeDocumentTest(defaultDocument(fixed)), false)
+			second, count, err := applyDefaultFixes(fixed, analyzeDocumentTest(defaultDocument(fixed)), false)
 			if err != nil || count != 0 || second != fixed {
 				t.Fatalf("fix is not stable: (%q, %d, %v)", second, count, err)
 			}
@@ -53,13 +53,13 @@ func TestLateVSFilterModTagsDisableAllDialogueFixes(t *testing.T) {
 		`{\fs20}A{\unknown}B{\distort(1)}C`,
 	} {
 		doc := parseFontOverrideText(text)
-		for _, diagnostics := range [][]Diagnostic{analyzeDocumentTest(doc), AnalyzeRedundantStyleOverrides(doc)} {
+		for _, diagnostics := range [][]Diagnostic{analyzeDocumentTest(doc), analyzeRendererTest(doc, DefaultAnalysisTargets().Primary)} {
 			for _, diagnostic := range diagnostics {
 				if diagnostic.FixSafety != "" || len(diagnostic.Edits) != 0 {
 					t.Fatalf("%s remains auto-fixable: %#v", text, diagnostic)
 				}
 			}
-			fixed, count, err := ApplyFixes(doc.Text, diagnostics, true)
+			fixed, count, err := applyDefaultFixes(doc.Text, diagnostics, true)
 			if err != nil || count != 0 || fixed != doc.Text {
 				t.Fatalf("extension dialogue changed: (%q, %d, %v)", fixed, count, err)
 			}
@@ -71,7 +71,7 @@ func TestWhitespaceOnlyHeaderFixes(t *testing.T) {
 	for _, whitespace := range []string{"", "   ", "\t \t"} {
 		text := "[Script Info]\nPlayResX: 640\nPlayResY: 480\nYCbCr Matrix:" + whitespace + "\nLayoutResX:" + whitespace + "\nLayoutResY:" + whitespace + "\n"
 		doc := defaultDocument(text)
-		fixed, count, err := ApplyFixes(text, AnalyzeHeaders(doc), true)
+		fixed, count, err := applyDefaultFixes(text, analyzeHeaders(doc), true)
 		if err != nil || count != 2 {
 			t.Fatalf("whitespace %q: count=%d error=%v", whitespace, count, err)
 		}
@@ -112,7 +112,7 @@ func TestStyleFallbackAfterNamedResetRequiresRendererAgreement(t *testing.T) {
 	definitions := "Style: Default,Arial,20,0,0\nStyle: Other,Courier New,24,-1,-1\n"
 	for _, text := range []string{`{\rOther\b}A`, `{\rOther\b2}A`, `{\rOther\i}A`, `{\rOther\i2}A`, `{\rOther\fn0}A`, `{\rOther\fn(0)}A`, `{\rOther\fs0}A`, `{\rOther\fs}A`} {
 		doc := parseStyleDefinitionsText("Name, Fontname, Fontsize, Bold, Italic", definitions, "Default", text)
-		fixed, count, err := ApplyFixes(doc.Text, analyzeDocumentTest(doc), false)
+		fixed, count, err := applyDefaultFixes(doc.Text, analyzeDocumentTest(doc), false)
 		if err != nil || count != 0 || fixed != doc.Text {
 			t.Fatalf("renderer-dependent fallback %s changed: (%q, %d, %v)", text, fixed, count, err)
 		}
@@ -123,17 +123,17 @@ func TestRedundantStyleMetadataAndStateIsolation(t *testing.T) {
 	doc := parseStyleDefinitionsText("Name, Fontsize", "Style: Default,20\nStyle: Other,24\n", "Default", `{\rOther\fs24}A`)
 	doc = defaultDocument(doc.Text + "Dialogue: 0,0:00:00.00,0:00:02.00,Default,,0,0,0,,{\\fs20}B\n" +
 		"Dialogue: 0,0:00:00.00,0:00:02.00,Default,,0,0,0,,{\\fs24}C\n")
-	diagnostics := AnalyzeRedundantStyleOverrides(doc)
+	diagnostics := diagnosticsForIDs(analyzeDocumentTest(doc), IssueRedundantStyleOverrides)
 	if len(diagnostics) != 2 {
 		t.Fatalf("shared style state leaked between dialogues: %#v", diagnostics)
 	}
 	for _, diagnostic := range diagnostics {
-		rule := RuleFor(IssueRedundantStyleOverrides)
+		rule := ruleFor(IssueRedundantStyleOverrides)
 		if diagnostic.Title != rule.Title || diagnostic.Description != rule.Description || diagnostic.Fix != rule.Fix {
 			t.Fatalf("missing rule metadata: %#v", diagnostic)
 		}
 	}
-	fixed, _, err := ApplyFixes(doc.Text, diagnostics, false)
+	fixed, _, err := applyDefaultFixes(doc.Text, diagnostics, false)
 	if err != nil || !strings.Contains(fixed, `,,{\fs24}C`) {
 		t.Fatalf("nonredundant third dialogue changed: %q / %v", fixed, err)
 	}

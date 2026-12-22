@@ -10,7 +10,7 @@ import (
 )
 
 func overrideJunkDiagnostic(dialogue renderer.Dialogue, column int, junk string, span ass.ConcreteSpan) Diagnostic {
-	rule := RuleFor(IssueOverrideJunk)
+	rule := ruleFor(IssueOverrideJunk)
 	return Diagnostic{
 		Condition: rule.Condition, Severity: rule.Severity, Title: rule.Title, Description: rule.Description,
 		Fix: rule.Fix, Line: dialogue.Line, Column: column,

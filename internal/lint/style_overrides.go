@@ -1,54 +1,12 @@
 package lint
 
 import (
-	"context"
 	"sort"
 
 	"assx/internal/ass"
 	"assx/internal/ass/renderer"
 	"assx/internal/semantic"
 )
-
-// AnalyzeRedundantStyleOverrides retains the standalone entry point while
-// sharing the state transitions used by ASS006 and the font checker.
-func AnalyzeRedundantStyleOverrides(doc renderer.Document) []Diagnostic {
-	targets := DefaultAnalysisTargets()
-	return proveSafeFixes(doc, analyzeRedundantStyleOverrides(doc, targets.Primary), targets.Profiles())
-}
-
-// AnalyzeRedundantStyleOverridesForRenderer reports renderer-local redundancy.
-// It deliberately provides no edits: a single-profile observation is not the
-// all-target equivalence proof required by SafeFix (P08).
-func AnalyzeRedundantStyleOverridesForRenderer(doc renderer.Document, profile renderer.Profile) []Diagnostic {
-	return scopeDiagnostics(analyzeRedundantStyleOverrides(doc, profile), profile)
-}
-
-func analyzeRedundantStyleOverrides(doc renderer.Document, profile renderer.Profile) []Diagnostic {
-	source := ass.ParseSource(doc.Text)
-	prepared, err := renderer.PrepareFrom(context.Background(), doc, source, []renderer.Profile{profile})
-	if err != nil {
-		return nil
-	}
-	doc = prepared.Views[profile].Document
-	styles := semantic.StyleStatesByName(doc.StyleFields)
-	var diagnostics []Diagnostic
-	for _, dialogue := range doc.Dialogues {
-		collector := newStyleRunCollectorForRenderer(dialogue, styles)
-		if collector == nil {
-			continue
-		}
-		collector.allowEdits = true
-		tree := ass.ParseConcreteDialogue(dialogue.Text)
-		semantic.EvaluateResolved(tree, profile, semantic.EvaluationOptions{
-			Styles: styles, DialogueStyle: dialogue.Style,
-			Observer: semantic.Observer{Tag: collector.onTag, Text: collector.onText},
-		})
-		if diagnostic, ok := collector.diagnostic(); ok {
-			diagnostics = append(diagnostics, diagnostic)
-		}
-	}
-	return diagnostics
-}
 
 // styleRunCollector owns only the ASS013 lint policy (grouping removable tags).
 // It never interprets tag values, renderer precedence, or reset semantics.
@@ -182,10 +140,10 @@ func (c *styleRunCollector) diagnostic() (Diagnostic, bool) {
 		if len(edits) == 0 {
 			return Diagnostic{}, false
 		}
-		safety = RuleFor(IssueRedundantStyleOverrides).FixSafety
+		safety = ruleFor(IssueRedundantStyleOverrides).FixSafety
 	}
 	first := c.candidates[0]
-	rule := RuleFor(IssueRedundantStyleOverrides)
+	rule := ruleFor(IssueRedundantStyleOverrides)
 	return Diagnostic{
 		Condition: rule.Condition, Severity: rule.Severity, FixSafety: safety,
 		Title: rule.Title, Description: rule.Description, Fix: rule.Fix, Sources: rule.Sources,

@@ -271,9 +271,6 @@ func (b *proofBatch) build(edits []FixEditProof, validEdits map[FixEditProof]str
 			if err != nil {
 				return nil, err
 			}
-			if len(b.beforeDoc.Lines) == 0 {
-				profileAfter.Document = afterDoc
-			}
 			if !reflect.DeepEqual(prep.styles, semantic.StyleStatesByName(profileAfter.StyleFields)) {
 				return nil, fmt.Errorf("%s edit changes interpreted Style state", profile.Kind())
 			}
@@ -376,9 +373,6 @@ func (b *proofBatch) prep(profile renderer.Profile) *proofProfilePrep {
 		projected, err := viewForDocument(context.Background(), profile, b.before, b.beforeDoc)
 		if err != nil {
 			projected = renderer.View{Document: b.beforeDoc, Profile: profile}
-		}
-		if len(b.beforeDoc.Lines) == 0 {
-			projected.Document = b.beforeDoc
 		}
 		view = projected
 	}

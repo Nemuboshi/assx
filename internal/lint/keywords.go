@@ -24,7 +24,7 @@ var canonicalKeywords = map[string][]string{
 	"events":     {"Format:", "Dialogue:", "Comment:"},
 }
 
-func AnalyzeKeywords(doc renderer.Document) []Diagnostic {
+func analyzeKeywords(doc renderer.Document) []Diagnostic {
 	var diagnostics []Diagnostic
 	for _, raw := range doc.Lines {
 		keywords, sectionKnown := canonicalKeywords[raw.Section]
@@ -46,7 +46,7 @@ func AnalyzeKeywords(doc renderer.Document) []Diagnostic {
 		for _, keyword := range keywords {
 			canonical := strings.TrimSuffix(keyword, ":")
 			if strings.EqualFold(canonical, prefix) && canonical != prefix {
-				rule := RuleFor(IssueKeywordCase)
+				rule := ruleFor(IssueKeywordCase)
 				diagnostics = append(diagnostics, Diagnostic{
 					Condition: rule.Condition, Severity: rule.Severity, Title: rule.Title, Description: rule.Description,
 					Fix: rule.Fix, Line: raw.Line, Column: len(raw.Content) - len(trimmed) + 1,

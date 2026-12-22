@@ -77,7 +77,7 @@ func analyzeUnterminatedBlocks(dialogue renderer.Dialogue) []Diagnostic {
 		}
 		close := strings.IndexByte(text[open+1:], '}')
 		if close < 0 {
-			rule := RuleFor(IssueUnterminatedBlock)
+			rule := ruleFor(IssueUnterminatedBlock)
 			diagnostics = append(diagnostics, Diagnostic{
 				Condition: rule.Condition, Severity: rule.Severity, Title: rule.Title, Description: rule.Description,
 				Fix: rule.Fix, Line: dialogue.Line, Column: open + 1,
@@ -126,52 +126,6 @@ func (d *Diagnostic) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-func Analyze(dialogue renderer.Dialogue) []Diagnostic {
-	targets := DefaultAnalysisTargets()
-	var findings []Diagnostic
-	for _, profile := range targets.Profiles() {
-		role := RoleCompared
-		if profile == targets.Primary {
-			role = RolePrimary
-		}
-		pass, _ := analyzeResolvedDialogue(dialogue, profile, nil, nil, nil)
-		for i := range pass {
-			if len(pass[i].Renderers) == 0 {
-				pass[i].Renderers = []Observation{{
-					Renderer: profile.Kind().String(), Role: role,
-					Status: statusForCondition(pass[i].Condition),
-				}}
-			}
-		}
-		findings = append(findings, pass...)
-	}
-	findings = append(findings, portabilityDiagnostics(dialogue, targets)...)
-	findings = append(findings, AnalyzeCompatibility(dialogue, targets.Profiles())...)
-	findings = assemble(findings, targets.Primary)
-	proofDialogue := dialogue
-	if proofDialogue.Line == 0 {
-		proofDialogue.Line = 1
-	}
-	doc := renderer.Document{Text: dialogue.Text, Dialogues: []renderer.Dialogue{proofDialogue}}
-	findings = proveSafeFixes(doc, findings, targets.Profiles())
-	if dialogue.TextStart != 0 {
-		return withoutSafeFixes(findings)
-	}
-	return findings
-}
-
-func withoutSafeFixes(diagnostics []Diagnostic) []Diagnostic {
-	for i := range diagnostics {
-		if diagnostics[i].FixSafety == SafeFix {
-			diagnostics[i].FixSafety = ""
-			diagnostics[i].Edits = nil
-			diagnostics[i].FixProof = nil
-			diagnostics[i].FixProofRef = 0
-		}
-	}
-	return diagnostics
-}
-
 func noEffectDetail(effect semantic.NoEffect) string {
 	switch effect.Reason {
 	case semantic.SameValue:
@@ -190,7 +144,7 @@ func noEffectDetail(effect semantic.NoEffect) string {
 }
 
 func (a *dialogueAnalyzer) add(id string, tag renderer.Tag, detail string) {
-	rule := RuleFor(id)
+	rule := ruleFor(id)
 	span := ass.ConcreteSpan{Start: a.textStart + tag.Start, End: a.textStart + tag.End}
 	a.diagnostics = append(a.diagnostics, Diagnostic{
 		Condition: rule.Condition, Severity: rule.Severity, Title: rule.Title, Description: rule.Description,
@@ -287,7 +241,7 @@ func analyzeRepeatedOpenBraces(dialogue renderer.Dialogue) []Diagnostic {
 			runEnd++
 		}
 		if runEnd > open+1 {
-			rule := RuleFor(IssueRepeatedOpenBrace)
+			rule := ruleFor(IssueRepeatedOpenBrace)
 			diagnostics = append(diagnostics, Diagnostic{
 				Condition: rule.Condition, Severity: rule.Severity, Title: rule.Title, Description: rule.Description,
 				Fix: rule.Fix, FixSafety: rule.FixSafety, Line: dialogue.Line, Column: open + 2,

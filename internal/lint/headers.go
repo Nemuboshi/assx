@@ -9,7 +9,7 @@ import (
 	"assx/internal/ass"
 )
 
-func AnalyzeHeaders(doc renderer.Document) []Diagnostic {
+func analyzeHeaders(doc renderer.Document) []Diagnostic {
 	var out []Diagnostic
 	playResY, playResYValid := headerInt(doc, "playresy")
 	matrix, matrixSet := doc.Headers["ycbcr matrix"]
@@ -67,7 +67,7 @@ func AnalyzeHeaders(doc renderer.Document) []Diagnostic {
 }
 
 func headerDiagnostic(doc renderer.Document, id string, field renderer.HeaderField, exists bool, detail string, edits []TextEdit) Diagnostic {
-	rule := RuleFor(id)
+	rule := ruleFor(id)
 	line := doc.ScriptInfoLine
 	if line == 0 {
 		line = 1

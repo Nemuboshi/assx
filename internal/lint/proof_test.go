@@ -34,7 +34,7 @@ func TestSafeFixProofCarriesEveryDefaultRenderer(t *testing.T) {
 		len(finding.FixProof.Interpretations[0].Dialogues[0].After) == 0 {
 		t.Fatalf("proof omits renderer interpretations, state, or provenance: %#v", finding.FixProof.Interpretations)
 	}
-	fixed, count, err := ApplyFixes(doc.Text, diagnostics, false)
+	fixed, count, err := applyDefaultFixes(doc.Text, diagnostics, false)
 	if err != nil || count != 1 || !strings.Contains(fixed, `\fs21}A`) {
 		t.Fatalf("proved fix = (%q, %d, %v)", fixed, count, err)
 	}
@@ -106,7 +106,7 @@ func TestGroupedProofSerializesOnceWithReferences(t *testing.T) {
 	if safe, unsafe, unfixable := CountFixes(decoded); safe != 2 || unsafe != 0 || unfixable != 0 {
 		t.Fatalf("round-tripped fixes = safe %d, unsafe %d, unfixable %d", safe, unsafe, unfixable)
 	}
-	fixed, count, err := ApplyFixes(doc.Text, decoded, false)
+	fixed, count, err := applyDefaultFixes(doc.Text, decoded, false)
 	want := strings.ReplaceAll(doc.Text, `\fs21\fs21`, `\fs21`)
 	want = strings.ReplaceAll(want, `\fs22\fs22`, `\fs22`)
 	if err != nil || count != 2 || fixed != want {
@@ -125,7 +125,7 @@ func TestGroupedProofSerializesOnceWithReferences(t *testing.T) {
 		if safe, _, unfixable := CountFixes(decoded); safe != 1 || unfixable != 1 {
 			t.Fatalf("conflicting reference counts = safe %d, unfixable %d", safe, unfixable)
 		}
-		if _, _, err := ApplyFixes(doc.Text, decoded, false); err == nil {
+		if _, _, err := applyDefaultFixes(doc.Text, decoded, false); err == nil {
 			t.Fatal("ApplyFixes accepted conflicting inline proof evidence")
 		}
 		return
@@ -141,7 +141,7 @@ func TestApplyFixesRejectsDanglingProofReference(t *testing.T) {
 	if safe, _, unfixable := CountFixes(diagnostics); safe != 0 || unfixable != 1 {
 		t.Fatalf("dangling reference counts = safe %d, unfixable %d", safe, unfixable)
 	}
-	if _, _, err := ApplyFixes("abc", diagnostics, false); err == nil {
+	if _, _, err := applyDefaultFixes("abc", diagnostics, false); err == nil {
 		t.Fatal("ApplyFixes accepted a dangling proof reference")
 	}
 }
@@ -158,7 +158,7 @@ func TestSafeFixRejectsModifiedProofEvidence(t *testing.T) {
 			}
 			diagnostics[i].Edits[0].Start--
 			diagnostics[i].FixProof.VerificationBasis[0] = "modified evidence"
-			if _, _, err := ApplyFixes(doc.Text, diagnostics, false); err == nil {
+			if _, _, err := applyDefaultFixes(doc.Text, diagnostics, false); err == nil {
 				t.Fatal("ApplyFixes accepted modified proof evidence")
 			}
 			return
@@ -179,7 +179,7 @@ func TestSafeFixCannotUseAModOnlyPrefixProofInDefaultMode(t *testing.T) {
 	if err == nil {
 		t.Fatal("default libass/xy proof accepted removal of the Mod prefix collision")
 	}
-	defaultTargets := fixTargets(defaultFixTargets())
+	defaultTargets := fixTargets(DefaultAnalysisTargets().Profiles())
 	if len(defaultTargets) != 2 || defaultTargets[0].Renderer == mod.Kind().String() || defaultTargets[1].Renderer == mod.Kind().String() {
 		t.Fatalf("default proof scope includes VSFilterMod: %#v", defaultTargets)
 	}
@@ -199,7 +199,7 @@ func TestDefaultFixApplicationRejectsModOnlyProof(t *testing.T) {
 			Targets:     fixTargets([]renderer.Profile{mod}),
 		},
 	}
-	if _, _, err := ApplyFixes(source, []Diagnostic{diagnostic}, false); err == nil {
+	if _, _, err := applyDefaultFixes(source, []Diagnostic{diagnostic}, false); err == nil {
 		t.Fatal("default ApplyFixes accepted a VSFilterMod-only proof")
 	}
 }
@@ -215,10 +215,10 @@ func TestSafeFixRejectsEditOutsideItsRuleSource(t *testing.T) {
 	forged := Diagnostic{
 		Condition: IssueNoEffect, FixSafety: SafeFix, Edits: []TextEdit{edit},
 		FixProof: &FixProof{
-			SourceEdits: []FixEditProof{candidate}, Targets: fixTargets(defaultFixTargets()),
+			SourceEdits: []FixEditProof{candidate}, Targets: fixTargets(DefaultAnalysisTargets().Profiles()),
 		},
 	}
-	if _, _, err := ApplyFixes(source, []Diagnostic{forged}, false); err == nil {
+	if _, _, err := applyDefaultFixes(source, []Diagnostic{forged}, false); err == nil {
 		t.Fatal("ApplyFixes accepted a caller-supplied no-effect header edit")
 	}
 }
@@ -226,13 +226,13 @@ func TestSafeFixRejectsEditOutsideItsRuleSource(t *testing.T) {
 func TestSafeFixRejectsStaleSourceAndMissingProof(t *testing.T) {
 	doc := parseFontOverrideText(`{\fs21\fs21}A`)
 	diagnostics := analyzeDocumentTest(doc)
-	if _, _, err := ApplyFixes(doc.Text+"B", diagnostics, false); err == nil {
+	if _, _, err := applyDefaultFixes(doc.Text+"B", diagnostics, false); err == nil {
 		t.Fatal("SafeFix applied after its source changed")
 	}
 	unproved := []Diagnostic{{
 		Condition: IssueNoEffect, FixSafety: SafeFix, Edits: []TextEdit{{Start: 1, End: 2}},
 	}}
-	fixed, count, err := ApplyFixes("abc", unproved, true)
+	fixed, count, err := applyDefaultFixes("abc", unproved, true)
 	if err != nil || count != 0 || fixed != "abc" {
 		t.Fatalf("unproved fix changed the source: (%q, %d, %v)", fixed, count, err)
 	}
@@ -254,7 +254,7 @@ func TestSafeFixProofPreservesFirstWinsOwnership(t *testing.T) {
 	if finding == nil || finding.FixSafety != SafeFix || finding.FixProof == nil {
 		t.Fatalf("second first-wins tag has no all-target proof: %#v", diagnostics)
 	}
-	fixed, count, err := ApplyFixes(doc.Text, diagnostics, false)
+	fixed, count, err := applyDefaultFixes(doc.Text, diagnostics, false)
 	if err != nil || count != 1 || !strings.Contains(fixed, `\an7}A`) {
 		t.Fatalf("first-wins fixed result = (%q, %d, %v)", fixed, count, err)
 	}

@@ -10,12 +10,6 @@ import (
 // portabilityModProfile is immutable and shared across requests.
 var portabilityModProfile, _ = renderer.Standard(renderer.VSFilterMod)
 
-// portabilityDiagnostics keeps ASS005 for Mod-only names in the strict scope.
-// Name recognition does not authorize a Mod signature or an automatic edit.
-func portabilityDiagnostics(dialogue renderer.Dialogue, targets AnalysisTargets) []Diagnostic {
-	return portabilityDiagnosticsCached(dialogue, targets, nil)
-}
-
 // portabilityDiagnosticsCached reuses one parsed dialogue per text across a
 // document pass. A nil cache parses independently for a single request.
 func portabilityDiagnosticsCached(dialogue renderer.Dialogue, targets AnalysisTargets, trees map[string]ass.ConcreteDialogue) []Diagnostic {

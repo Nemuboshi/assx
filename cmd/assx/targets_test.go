@@ -116,8 +116,17 @@ func TestPrimaryValidityAndCompatibilityScopes(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, d := range ds {
-			if d.Severity == lint.Error && lint.IsComparisonCondition(d.Condition) {
-				t.Fatalf("compatibility promoted to primary error: %s", d.Condition)
+			if d.Severity != lint.Error {
+				continue
+			}
+			rejectedPrimary := false
+			for _, observation := range d.Renderers {
+				if observation.Role == lint.RolePrimary && observation.Status == lint.StatusRejected {
+					rejectedPrimary = true
+				}
+			}
+			if !rejectedPrimary {
+				t.Fatalf("error without a rejected primary observation: %s", d.Condition)
 			}
 		}
 	}

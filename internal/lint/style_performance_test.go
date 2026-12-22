@@ -21,8 +21,8 @@ func styleLoadDocument(styles, dialogues int, dialogueText string) renderer.Docu
 func TestStyleStateAllocationsDoNotMultiplyStylesByDialogues(t *testing.T) {
 	perDialogue := func(styles int) float64 {
 		small, large := styleLoadDocument(styles, 1, `{\fs20}A`), styleLoadDocument(styles, 1000, `{\fs20}A`)
-		base := testing.AllocsPerRun(2, func() { AnalyzeRedundantStyleOverrides(small) })
-		all := testing.AllocsPerRun(2, func() { AnalyzeRedundantStyleOverrides(large) })
+		base := testing.AllocsPerRun(2, func() { analyzeDocumentTest(small) })
+		all := testing.AllocsPerRun(2, func() { analyzeDocumentTest(large) })
 		return (all - base) / 999
 	}
 	one, hundred := perDialogue(1), perDialogue(100)
@@ -37,7 +37,7 @@ func BenchmarkRedundantStyleStateReuse(b *testing.B) {
 		b.Run(fmt.Sprintf("%d_styles_1000_dialogues", styles), func(b *testing.B) {
 			b.ReportAllocs()
 			for i := 0; i < b.N; i++ {
-				AnalyzeRedundantStyleOverrides(doc)
+				_ = analyzeDocumentTest(doc)
 			}
 		})
 	}

@@ -3,7 +3,6 @@ package lint
 import (
 	"strconv"
 
-	"assx/internal/ass"
 	"assx/internal/ass/renderer"
 	"assx/internal/semantic"
 )
@@ -44,18 +43,4 @@ func (c *resolvedKaraokeCursor) duration() (int64, bool) {
 	}
 	value, err := strconv.ParseInt(c.value.Value, 10, 64)
 	return value, err == nil && value >= 0
-}
-
-// karaokeCursorResolved is the standalone event-field entry point. The full
-// scoped document analyzer attaches the same observer to its existing P05
-// evaluation, avoiding another state-engine pass per dialogue.
-func karaokeCursorResolved(tree ass.ConcreteDialogue, profile renderer.Profile) (int64, bool) {
-	var cursor resolvedKaraokeCursor
-	semantic.EvaluateResolved(tree, profile, semantic.EvaluationOptions{
-		SkipNoEffectProofs: true,
-		Observer: semantic.Observer{
-			Tag: cursor.onTag, Text: cursor.onText,
-		},
-	})
-	return cursor.duration()
 }

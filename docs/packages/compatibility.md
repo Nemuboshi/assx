@@ -4,18 +4,18 @@
 
 `semantic.CompareDialogue(concreteDialogue, profiles, options)` and
 `semantic.CompareDocument(concreteDocument, profiles)` return typed pairwise
-observations. `lint.AnalyzeCompatibility(dialogue, profiles)` and
-`lint.AnalyzeDocumentCompatibility(document, profiles)` turn findings into
-separate diagnostics. An empty target list selects libass + xy-VSFilter;
-VSFilterMod is explicit and uses its pinned `_VSMOD` build.
-Duplicate profiles are removed without changing caller order.
+observations. `lint.Discover` turns those observations into compatibility
+diagnostics for the selected target set. For the semantic APIs, an empty
+profile list selects libass + xy-VSFilter. VSFilterMod is explicit and uses its
+pinned `_VSMOD` build. Duplicate profiles are removed without changing caller
+order.
 
 The default CLI selects libass primary and xy-VSFilter compatibility.
 A single `--renderer` name selects only that primary and reports no comparisons.
 An explicit empty compatibility value also selects only the primary.
 Target-configured analysis normalizes and sorts profiles by renderer.
 Compatibility diagnostics never become primary validity errors.
-Compatibility APIs provide no edits or safety classification.
+Compatibility observations provide no edits or safety classification.
 SafeFix requires proof for every caller-requested profile.
 See [the evidence contract](../rules/verification.md) for application authorization.
 

@@ -1,13 +1,12 @@
 package lint
 
 import (
-	"assx/internal/ass/renderer"
 	"strings"
 	"testing"
 )
 
 func TestAnalyzeReportsUnknownAndRepeatedSlashAsSuggestion(t *testing.T) {
-	diagnostics := Analyze(renderer.Dialogue{Text: `{\\blur2\mystery}`})
+	diagnostics := analyzeDialogueTest(t, `{\\blur2\mystery}`)
 	ids := make(map[string]Severity)
 	for _, diagnostic := range diagnostics {
 		ids[diagnostic.Condition] = diagnostic.Severity
@@ -23,21 +22,21 @@ func TestAnalyzeReportsSameValueAssignments(t *testing.T) {
 		text string
 		want int
 	}{
-		{name: "same font size", text: `{\fs20}A{\fs20}B`, want: 1},
-		{name: "numeric forms", text: `{\fs20}A{\fs20.0}B`, want: 1},
+		{name: "same font size", text: `{\fs21}A{\fs21}B`, want: 1},
+		{name: "numeric forms", text: `{\fs21}A{\fs21.0}B`, want: 1},
 		{name: "same blur", text: `{\blur1}A{\blur1}B`, want: 1},
-		{name: "color alias", text: `{\c&HFFFFFF&}A{\1c&HFFFFFF&}B`, want: 1},
+		{name: "color alias", text: `{\c&H00FF00&}A{\1c&H00FF00&}B`, want: 1},
 		{name: "rotation alias", text: `{\fr1}A{\frz1.0}B`, want: 1},
-		{name: "all border slots", text: `{\xbord2\ybord2}A{\bord2}B`, want: 1},
-		{name: "partial border slots", text: `{\xbord2\ybord3}A{\bord2}B`},
+		{name: "all border slots", text: `{\xbord3\ybord3}A{\bord3}B`, want: 1},
+		{name: "partial border slots", text: `{\xbord3\ybord4}A{\bord3}B`},
 		{name: "alpha multi-slot alias", text: `{\alpha&HFF&}A{\1a&HFF&}B`, want: 1},
-		{name: "reset invalidates prior value", text: `{\fs20\r\fs20}A`, want: 1},
-		{name: "relative size is not absolute", text: `{\fs20}A{\fs+10}B`},
+		{name: "reset invalidates prior value", text: `{\fs21\r\fs21}A`, want: 1},
+		{name: "relative size is not absolute", text: `{\fs21}A{\fs+10}B`},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
 			var findings []Diagnostic
-			for _, diagnostic := range Analyze(renderer.Dialogue{Text: test.text}) {
+			for _, diagnostic := range analyzeDialogueTest(t, test.text) {
 				if diagnostic.Condition == IssueNoEffect {
 					findings = append(findings, diagnostic)
 				}
@@ -53,9 +52,9 @@ func TestAnalyzeReportsSameValueAssignments(t *testing.T) {
 }
 
 func TestAnalyzeAssignsMultiSlotTagsOnlyWhenEverySlotMatches(t *testing.T) {
-	text := `{\xbord2\ybord2}A{\bord2}B`
+	text := `{\xbord3\ybord3}A{\bord3}B`
 	var findings []Diagnostic
-	for _, diagnostic := range Analyze(renderer.Dialogue{Text: text}) {
+	for _, diagnostic := range analyzeDialogueTest(t, text) {
 		if diagnostic.Condition == IssueNoEffect {
 			findings = append(findings, diagnostic)
 		}
@@ -63,12 +62,14 @@ func TestAnalyzeAssignsMultiSlotTagsOnlyWhenEverySlotMatches(t *testing.T) {
 	if len(findings) != 1 || findings[0].Tag != "bord" {
 		t.Fatalf("multi-slot findings = %#v", findings)
 	}
-	fixed, _, err := ApplyFixes(text, findings, false)
+	source := dialogueTestDocument(text)
+	fixed, _, err := applyDefaultFixes(source, findings, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fixed != `{\xbord2\ybord2}AB` {
-		t.Fatalf("fixed text = %q", fixed)
+	want := strings.Replace(source, text, `{\xbord3\ybord3}AB`, 1)
+	if fixed != want {
+		t.Fatalf("fixed document = %q, want %q", fixed, want)
 	}
 }
 
@@ -78,7 +79,7 @@ func TestAnalyzeAssignFirstWinsAndTransitionBehavior(t *testing.T) {
 		text string
 		want int
 	}{
-		{name: "assigned override", text: `{\fs10\fs20}x`, want: 1},
+		{name: "assigned override", text: `{\fs10\fs21}x`, want: 1},
 		{name: "first wins", text: `{\an5\an1}x`, want: 1},
 		{name: "transition retains start value", text: `{\blur6\t(0,650,0.1,\blur0.6)}x`, want: 0},
 		{name: "reset before text", text: `{\fs10\r}x`, want: 1},
@@ -87,7 +88,7 @@ func TestAnalyzeAssignFirstWinsAndTransitionBehavior(t *testing.T) {
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
 			count := 0
-			for _, diagnostic := range Analyze(renderer.Dialogue{Text: test.text}) {
+			for _, diagnostic := range analyzeDialogueTest(t, test.text) {
 				if diagnostic.Condition == IssueNoEffect {
 					count++
 				}
@@ -104,61 +105,64 @@ func TestUnverifiedRepeatedSlashEditRemainsUnavailable(t *testing.T) {
 		`{\\blur2}x`,
 		`{\\\blur2}x`,
 	} {
-		diagnostics := Analyze(renderer.Dialogue{Text: text})
+		source := dialogueTestDocument(text)
+		diagnostics := analyzeDialogueTest(t, text)
 		for _, diagnostic := range diagnostics {
 			if diagnostic.Condition == IssueRepeatedSlash && (diagnostic.FixSafety != "" || len(diagnostic.Edits) != 0) {
 				t.Fatalf("unverified parser-prefix edit remains available: %#v", diagnostic)
 			}
 		}
-		fixed, count, err := ApplyFixes(text, diagnostics, false)
-		if err != nil || count != 0 || fixed != text {
+		fixed, count, err := applyDefaultFixes(source, diagnostics, false)
+		if err != nil || count != 0 || fixed != source {
 			t.Errorf("unverified parser-prefix edit changed the source: (%q, %d, %v)", fixed, count, err)
 		}
 	}
 }
 
 func TestSafeFixRemovesOnlyTheRedundantTag(t *testing.T) {
-	text := `{\fs10\fs20}word`
-	diagnostics := Analyze(renderer.Dialogue{Text: text})
-	fixed, count, err := ApplyFixes(text, diagnostics, false)
+	text := `{\fs10\fs21}word`
+	source := dialogueTestDocument(text)
+	diagnostics := analyzeDialogueTest(t, text)
+	fixed, count, err := applyDefaultFixes(source, diagnostics, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if count != 1 || fixed != `{\fs20}word` {
-		t.Fatalf("safe fix = (%q, %d), want (%q, 1)", fixed, count, `{\fs20}word`)
+	want := strings.Replace(source, text, `{\fs21}word`, 1)
+	if count != 1 || fixed != want {
+		t.Fatalf("safe fix = (%q, %d), want (%q, 1)", fixed, count, want)
 	}
 }
 
 func TestHeaderChecksAndUnsafeFixes(t *testing.T) {
 	text := "[Script Info]\r\nPlayResX: 1920\r\nPlayResY: 1080\r\nYCbCr Matrix: TV.601\r\n[Events]\r\nFormat: Layer, Start, End, Text\r\nDialogue: 0,0,1,text\r\n"
 	doc := defaultDocument(text)
-	diagnostics := AnalyzeHeaders(doc)
+	diagnostics := analyzeHeaders(doc)
 	if len(diagnostics) != 2 || diagnostics[0].Condition != IssueMatrixHeader || diagnostics[1].Condition != IssueLayoutRes {
 		t.Fatalf("header diagnostics = %#v", diagnostics)
 	}
 	if diagnostics[0].FixSafety != UnsafeFix || diagnostics[1].FixSafety != UnsafeFix {
 		t.Fatalf("header fix safety = %#v", diagnostics)
 	}
-	unchanged, count, err := ApplyFixes(text, diagnostics, false)
+	unchanged, count, err := applyDefaultFixes(text, diagnostics, false)
 	if err != nil || unchanged != text || count != 0 {
 		t.Fatalf("safe-only apply = (%q, %d, %v)", unchanged, count, err)
 	}
-	fixed, count, err := ApplyFixes(text, diagnostics, true)
+	fixed, count, err := applyDefaultFixes(text, diagnostics, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if count != 2 || !strings.Contains(fixed, "YCbCr Matrix: TV.709") || !strings.Contains(fixed, "LayoutResX: 1920\r\nLayoutResY: 1080\r\n") {
 		t.Fatalf("unsafe fixed text (%d fixes):\n%s", count, fixed)
 	}
-	if got := len(AnalyzeHeaders(defaultDocument(fixed))); got != 0 {
+	if got := len(analyzeHeaders(defaultDocument(fixed))); got != 0 {
 		t.Fatalf("fixed headers still produce %d diagnostics", got)
 	}
 }
 
 func TestMissingMatrixUnsafeFixAddsExplicitNone(t *testing.T) {
 	text := "[Script Info]\nPlayResX: 640\nPlayResY: 480\n[Events]\n"
-	diagnostics := AnalyzeHeaders(defaultDocument(text))
-	fixed, count, err := ApplyFixes(text, diagnostics, true)
+	diagnostics := analyzeHeaders(defaultDocument(text))
+	fixed, count, err := applyDefaultFixes(text, diagnostics, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,10 +173,10 @@ func TestMissingMatrixUnsafeFixAddsExplicitNone(t *testing.T) {
 
 func TestApplyFixesRejectsOverlappingEdits(t *testing.T) {
 	diagnostics := []Diagnostic{{
-		FixSafety: SafeFix, FixProof: &FixProof{Targets: fixTargets(defaultFixTargets())},
+		FixSafety: SafeFix, FixProof: &FixProof{Targets: fixTargets(DefaultAnalysisTargets().Profiles())},
 		Edits: []TextEdit{{Start: 1, End: 3}, {Start: 2, End: 4}},
 	}}
-	if _, _, err := ApplyFixes("abcdef", diagnostics, false); err == nil {
+	if _, _, err := applyDefaultFixes("abcdef", diagnostics, false); err == nil {
 		t.Fatal("expected overlapping edit error")
 	}
 }
@@ -212,7 +216,7 @@ func TestApplyFixesAuthorizesOnlyTheProvedEdit(t *testing.T) {
 			diagnostic := proved
 			diagnostic.Condition = test.id
 			diagnostic.Edits = []TextEdit{test.edit}
-			fixed, count, err := ApplyFixes(source, []Diagnostic{diagnostic}, false)
+			fixed, count, err := applyDefaultFixes(source, []Diagnostic{diagnostic}, false)
 			outside := err != nil && strings.Contains(err.Error(), "outside its proof scope")
 			if outside != test.outside {
 				t.Fatalf("ApplyFixes error = %v, want outside-proof-scope %v", err, test.outside)
@@ -238,7 +242,7 @@ func TestApplyFixesAuthorizesRepeatedProofEntry(t *testing.T) {
 	diagnostic := proved
 	diagnostic.Edits = []TextEdit{entry.Edit, entry.Edit}
 	diagnostic.FixProof = &proof
-	if _, _, err := ApplyFixes(source, []Diagnostic{diagnostic}, false); err == nil || strings.Contains(err.Error(), "outside its proof scope") {
+	if _, _, err := applyDefaultFixes(source, []Diagnostic{diagnostic}, false); err == nil || strings.Contains(err.Error(), "outside its proof scope") {
 		t.Fatalf("repeated proof entries lost authorization: %v", err)
 	}
 }
@@ -286,7 +290,7 @@ func TestApplyFixesDoesNotScanEveryProofEdit(t *testing.T) {
 		doc := defaultDocument(benchmarkASSDocument(dialogues))
 		findings := analyzeDocumentTest(doc)
 		before := proofMembershipComparisons.Load()
-		fixed, count, err := ApplyFixes(doc.Text, findings, false)
+		fixed, count, err := applyDefaultFixes(doc.Text, findings, false)
 		work := int(proofMembershipComparisons.Load() - before)
 		if err != nil || count != 3*dialogues || fixed == doc.Text {
 			t.Fatalf("applying %d proved edits: count=%d err=%v", 3*dialogues, count, err)
@@ -322,8 +326,8 @@ func TestRuleRegistryHasStableMetadata(t *testing.T) {
 		if id != test.want {
 			t.Errorf("rule ID = %q, want %q", id, test.want)
 		}
-		rule := RuleFor(id)
-		if !HasCondition(id) || rule.Condition != id || rule.Title == "" || rule.Description == "" {
+		rule := ruleFor(id)
+		if !hasCondition(id) || rule.Condition != id || rule.Title == "" || rule.Description == "" {
 			t.Errorf("rule %q is missing required metadata: %#v", id, rule)
 		}
 	}
@@ -336,11 +340,11 @@ func TestNoEffectTransformFixRequiresVerifiedSignature(t *testing.T) {
 		wantSafeFix bool
 	}{
 		{text: `{\pos(100,100)\t()}A`, want: `{\pos(100,100)\t()}A`},
-		{text: `{\pos(100,100)\bord2\t(\bord2)}A`, want: `{\pos(100,100)\bord2}A`, wantSafeFix: true},
+		{text: `{\pos(100,100)\bord3\t(\bord3)}A`, want: `{\pos(100,100)\bord3}A`, wantSafeFix: true},
 	}
 	for _, test := range cases {
-		dialogue := renderer.Dialogue{Text: test.text, Line: 1}
-		diagnostics := Analyze(dialogue)
+		source := dialogueTestDocument(test.text)
+		diagnostics := analyzeDialogueTest(t, test.text)
 		var transform []Diagnostic
 		for _, diagnostic := range diagnostics {
 			if diagnostic.Condition == IssueNoEffect && diagnostic.Tag == "t" {
@@ -355,8 +359,8 @@ func TestNoEffectTransformFixRequiresVerifiedSignature(t *testing.T) {
 				t.Fatalf("unverified transform signature remained fixable: %#v", transform[0])
 			}
 			for _, includeUnsafe := range []bool{false, true} {
-				fixed, count, err := ApplyFixes(test.text, transform, includeUnsafe)
-				if err != nil || count != 0 || fixed != test.text {
+				fixed, count, err := applyDefaultFixes(source, transform, includeUnsafe)
+				if err != nil || count != 0 || fixed != source {
 					t.Fatalf("unverified transform changed with unsafe=%t: (%q, %d, %v)", includeUnsafe, fixed, count, err)
 				}
 			}
@@ -365,8 +369,9 @@ func TestNoEffectTransformFixRequiresVerifiedSignature(t *testing.T) {
 		if transform[0].FixSafety != SafeFix {
 			t.Fatalf("verified transform fix lacks proof: %#v", transform[0])
 		}
-		fixed, count, err := ApplyFixes(test.text, transform, false)
-		if err != nil || count != 1 || fixed != test.want {
+		fixed, count, err := applyDefaultFixes(source, transform, false)
+		want := strings.Replace(source, test.text, test.want, 1)
+		if err != nil || count != 1 || fixed != want {
 			t.Fatalf("%s: fixed=%q count=%d, want %q (%v)", test.text, fixed, count, test.want, err)
 		}
 	}

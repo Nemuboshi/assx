@@ -24,10 +24,10 @@ type DocumentAnalysis struct {
 	preparations *semantic.DialoguePreparations
 }
 
-// PrepareDocument resolves layouts and views for each exact profile from one
+// prepareDocument resolves layouts and views for each exact profile from one
 // source parse. Dialogue operations are cached per profile and source text.
 // A canceled context returns no partial preparation.
-func PrepareDocument(ctx context.Context, source ass.Parsed, profiles []renderer.Profile) (*DocumentAnalysis, error) {
+func prepareDocument(ctx context.Context, source ass.Parsed, profiles []renderer.Profile) (*DocumentAnalysis, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -127,7 +127,7 @@ func Discover(ctx context.Context, source ass.Parsed, targets AnalysisTargets, p
 	if err := policy.validate(); err != nil {
 		return nil, err
 	}
-	shared, err := PrepareDocument(ctx, source, targets.Profiles())
+	shared, err := prepareDocument(ctx, source, targets.Profiles())
 	if err != nil {
 		return nil, err
 	}

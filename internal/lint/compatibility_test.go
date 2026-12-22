@@ -7,21 +7,32 @@ import (
 	"testing"
 )
 
+func compatibilityFindings(diagnostics []Diagnostic) []Diagnostic {
+	var out []Diagnostic
+	for _, diagnostic := range diagnostics {
+		if diagnostic.Scenario != "" {
+			out = append(out, diagnostic)
+		}
+	}
+	return out
+}
+
 func TestCompatibilityDiagnosticsSeparateValidityAndFixSafety(t *testing.T) {
 	mod, err := renderer.New(renderer.VSFilterMod)
 	if err != nil {
 		t.Fatal(err)
 	}
 	libass, _ := renderer.Standard(renderer.Libass)
-	dialogue := renderer.Dialogue{Text: `{\pos(1,2,3)\pos(4,5)\fsvp6\blend(add)}A`, Line: 7}
-	before := Analyze(dialogue)
-	findings := AnalyzeCompatibility(dialogue, []renderer.Profile{libass, mod})
+	doc := defaultDocument(dialogueTestDocument(`{\pos(1,2,3)\pos(4,5)\fsvp6\blend(add)}A`))
+	before := analyzeDocumentTest(doc)
+	targets := AnalysisTargets{Primary: libass, Compatibility: []renderer.Profile{mod}}
+	findings := compatibilityFindings(analyzeTargetsTest(doc, targets))
 	var signature, dispatch, ownership bool
 	for _, d := range findings {
 		if d.Condition == IssueArgumentCount || d.FixSafety != "" || len(d.Edits) != 0 {
 			t.Fatalf("compatibility leaked validity or edits: %#v", d)
 		}
-		if d.Line != 7 || d.Column < 2 {
+		if d.Line != 13 || d.Column < 52 {
 			t.Fatalf("wrong source position: %#v", d)
 		}
 		if d.Condition != IssueRendererUnresolved {
@@ -41,7 +52,7 @@ func TestCompatibilityDiagnosticsSeparateValidityAndFixSafety(t *testing.T) {
 	if !signature || !dispatch || !ownership {
 		t.Fatal("deduplication hid distinct failures")
 	}
-	if !reflect.DeepEqual(before, Analyze(dialogue)) {
+	if !reflect.DeepEqual(before, analyzeDocumentTest(doc)) {
 		t.Fatal("comparison changed default diagnostics")
 	}
 	strict := false
@@ -53,7 +64,8 @@ func TestCompatibilityDiagnosticsSeparateValidityAndFixSafety(t *testing.T) {
 	if !strict {
 		t.Fatal("default accepted Mod position arity")
 	}
-	if !reflect.DeepEqual(findings, AnalyzeCompatibility(dialogue, []renderer.Profile{libass, mod, libass})) {
+	duplicateTargets := AnalysisTargets{Primary: libass, Compatibility: []renderer.Profile{mod, libass}}
+	if !reflect.DeepEqual(findings, compatibilityFindings(analyzeTargetsTest(doc, duplicateTargets))) {
 		t.Fatal("duplicate target changed diagnostics")
 	}
 }
@@ -61,7 +73,7 @@ func TestCompatibilityDiagnosticsSeparateValidityAndFixSafety(t *testing.T) {
 func TestDocumentCompatibilityDiagnosticsPhysicalLocations(t *testing.T) {
 	source := "[Script Info]\rScriptType: v4.00+\r[Events]\rFormat: Text\rDialogue: {\\fs20}A\r"
 	doc := defaultDocument(source)
-	findings := AnalyzeDocumentCompatibility(doc, nil)
+	findings := compatibilityFindings(analyzeDocumentTest(doc))
 	if len(findings) == 0 {
 		t.Fatal("an unrepresented event hid document incompatibility")
 	}
@@ -76,11 +88,11 @@ func TestDocumentCompatibilityDiagnosticsPhysicalLocations(t *testing.T) {
 }
 
 func TestCompatibilityReportsIgnoredAndUnverifiedSeparately(t *testing.T) {
-	ignored := AnalyzeCompatibility(renderer.Dialogue{Text: `{\mystery}A`, Line: 1}, nil)
+	ignored := compatibilityFindings(analyzeDialogueTest(t, `{\mystery}A`))
 	if len(ignored) != 1 || !strings.Contains(ignored[0].Detail, "ignored-or-unsupported") {
 		t.Fatalf("unknown command not explicitly ignored: %#v", ignored)
 	}
-	unresolved := AnalyzeCompatibility(renderer.Dialogue{Text: `{\be200}A`, Line: 1}, nil)
+	unresolved := compatibilityFindings(analyzeDialogueTest(t, `{\be200}A`))
 	for _, d := range unresolved {
 		if d.Field == "behavior/out-of-range" {
 			if d.Condition != IssueRendererUnresolved || !strings.Contains(d.Detail, "unresolved") {

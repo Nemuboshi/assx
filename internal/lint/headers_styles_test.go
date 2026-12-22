@@ -8,7 +8,7 @@ import (
 func TestStylePrecisionFindingsAndFixClasses(t *testing.T) {
 	text := "[V4+ Styles]\nFormat: Name, MarginL, Fontsize, Italic, ScaleX\nStyle: Default, 12.75, 20.123456789, 0.0, 100.00000000000001\n"
 	doc := defaultDocument(text)
-	diagnostics := AnalyzeStyles(doc)
+	diagnostics := diagnosticsForIDs(analyzeDocumentTest(doc), IssueStyleInteger, IssueStyleFloat)
 	if len(diagnostics) != 4 {
 		t.Fatalf("got %d style findings, want 4: %#v", len(diagnostics), diagnostics)
 	}
@@ -25,14 +25,14 @@ func TestStylePrecisionFindingsAndFixClasses(t *testing.T) {
 	if diagnostics[3].Condition != IssueStyleFloat || diagnostics[3].Field != "Default.scalex" {
 		t.Fatalf("scale precision diagnostic = %#v", diagnostics[3])
 	}
-	safeOnly, safeCount, err := ApplyFixes(text, diagnostics, false)
+	safeOnly, safeCount, err := applyDefaultFixes(text, diagnostics, false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if safeCount != 0 || safeOnly != text {
 		t.Fatalf("safe-only result (%d): %s", safeCount, safeOnly)
 	}
-	all, allCount, err := ApplyFixes(text, diagnostics, true)
+	all, allCount, err := applyDefaultFixes(text, diagnostics, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func TestStylePrecisionFindingsAndFixClasses(t *testing.T) {
 
 func TestStyleFloatPrecisionIgnoresOrdinaryDecimals(t *testing.T) {
 	text := "[V4+ Styles]\nFormat: Name, Fontsize, Spacing\nStyle: Default, 30.25, -1.5\n"
-	if got := len(AnalyzeStyles(defaultDocument(text))); got != 0 {
+	if got := len(diagnosticsForIDs(analyzeDocumentTest(defaultDocument(text)), IssueStyleInteger, IssueStyleFloat)); got != 0 {
 		t.Fatalf("ordinary decimal values produced %d findings", got)
 	}
 }
@@ -60,7 +60,7 @@ func TestMatrixAndLayoutHeaderBoundaries(t *testing.T) {
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
-			if got := len(AnalyzeHeaders(defaultDocument(test.text))); got != test.want {
+			if got := len(analyzeHeaders(defaultDocument(test.text))); got != test.want {
 				t.Fatalf("got %d findings, want %d", got, test.want)
 			}
 		})

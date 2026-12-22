@@ -63,17 +63,20 @@ func TestSafeFixProofUsesEachTargetsStyleLayout(t *testing.T) {
 	if !redundant {
 		t.Fatal("xy-VSFilter did not report the redundant font size")
 	}
-	fixed, count, err := ApplyFixesForTargets(doc.Text, findings, false, targets)
+	fixed, count, err := applyFixesForTargets(doc.Text, findings, false, targets)
 	if err != nil || count != 0 || fixed != doc.Text {
 		t.Fatalf("unsafe cross-renderer fix applied: count=%d err=%v", count, err)
 	}
 
 	// Recreate a primary-projected proof to verify application rechecks the source layouts.
-	projected := proveSafeFixes(viewOf(t, xy, doc).Document, analyzeDocumentForTargetsUnproved(doc, targets, nil), targets.Profiles())
+	projected, err := proveSafeFixesBatchContext(context.Background(), viewOf(t, xy, doc).Document, analyzeDocumentForTargetsUnproved(doc, targets, nil), targets.Profiles(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if safe, _, _ := CountFixes(projected); safe == 0 {
 		t.Fatal("test input did not reproduce a primary-view proof")
 	}
-	fixed, count, err = ApplyFixesForTargets(doc.Text, projected, false, targets)
+	fixed, count, err = applyFixesForTargets(doc.Text, projected, false, targets)
 	if err == nil || count != 0 {
 		t.Fatalf("application accepted a primary-view proof: fixed=%q count=%d err=%v", fixed, count, err)
 	}
@@ -109,7 +112,7 @@ func TestSafeFixDoesNotBorrowPrimaryStyleLayout(t *testing.T) {
 	if safe, _, _ := CountFixes(shared); safe != 0 {
 		t.Fatal("xy font-name field borrowed libass integer proof")
 	}
-	fixed, count, err := ApplyFixes(doc.Text, shared, false)
+	fixed, count, err := applyDefaultFixes(doc.Text, shared, false)
 	if err != nil || count != 0 || fixed != doc.Text {
 		t.Fatal("wrong-layout proof changed source")
 	}
@@ -122,7 +125,7 @@ func TestSafeFixReauthorizesSameSetWithDifferentPrimary(t *testing.T) {
 	first := AnalysisTargets{Primary: libass, Compatibility: []renderer.Profile{xy}}
 	second := AnalysisTargets{Primary: xy, Compatibility: []renderer.Profile{libass}}
 	findings := analyzeTargetsTest(doc, first)
-	fixed, count, err := ApplyFixesForTargets(doc.Text, findings, false, second)
+	fixed, count, err := applyFixesForTargets(doc.Text, findings, false, second)
 	if err != nil || count != 1 || !strings.Contains(fixed, ",,A\n") {
 		t.Fatalf("reauthorized same-set fix rejected: count=%d err=%v", count, err)
 	}
@@ -136,7 +139,7 @@ func TestSafeFixReauthorizesSameSetWithDifferentPrimary(t *testing.T) {
 		for j := range proof.SourceEdits {
 			proof.SourceEdits[j].Condition = IssueNoEffect
 		}
-		if _, _, err := ApplyFixesForTargets(doc.Text, findings, false, second); err == nil {
+		if _, _, err := applyFixesForTargets(doc.Text, findings, false, second); err == nil {
 			t.Fatal("same target set bypassed caller-primary edit authorization")
 		}
 		return

@@ -47,7 +47,14 @@ func TestReviewKaraokeCursorUsesP05State(t *testing.T) {
 			if last.Known != tc.engineKnown {
 				t.Fatalf("unexpected P05 state: %#v, want known=%v", last, tc.engineKnown)
 			}
-			got, ok := karaokeCursorResolved(tree, tc.profile)
+			var cursor resolvedKaraokeCursor
+			semantic.EvaluateResolved(tree, tc.profile, semantic.EvaluationOptions{
+				SkipNoEffectProofs: true,
+				Observer: semantic.Observer{
+					Tag: cursor.onTag, Text: cursor.onText,
+				},
+			})
+			got, ok := cursor.duration()
 			if ok != tc.cursorKnown || (ok && got != tc.want) {
 				t.Fatalf("karaoke cursor=%d known=%v, want %d known=%v (P05=%#v)",
 					got, ok, tc.want, tc.cursorKnown, last)
@@ -78,8 +85,7 @@ func TestReviewRendererScopedKaraokeDocumentWarnings(t *testing.T) {
 				standardEventDialogue("0:00:00.00", "0:00:00.50", tc.text),
 			)
 			full := analyzeRendererTest(doc, tc.profile)
-			eventOnly := AnalyzeEventFieldsForRenderer(doc, tc.profile)
-			for _, ds := range [][]Diagnostic{full, eventOnly} {
+			for _, ds := range [][]Diagnostic{full} {
 				count := 0
 				for _, d := range ds {
 					if d.Condition != IssueKaraoke {
@@ -111,8 +117,7 @@ func TestReviewDefaultKaraokeContractUnchanged(t *testing.T) {
 		"Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
 		standardEventDialogue("0:00:00.00", "0:00:00.50", `{\k200}A`),
 	)
-	if !hasIssue(AnalyzeEventFields(doc), IssueKaraoke) ||
-		!hasIssue(analyzeDocumentTest(doc), IssueKaraoke) {
+	if !hasIssue(analyzeDocumentTest(doc), IssueKaraoke) {
 		t.Fatal("frozen default karaoke warning changed")
 	}
 }

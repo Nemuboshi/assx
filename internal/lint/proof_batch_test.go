@@ -125,11 +125,11 @@ func TestProofBatchStyleEditSharesOneAggregateProof(t *testing.T) {
 		t.Errorf("comparisons = %d, want %d (Style work stays document-wide)",
 			comparisons, perftest.StyleEditDialogueCount*len(targets.Profiles()))
 	}
-	if views != int64(len(targets.Profiles())) {
-		t.Errorf("before-view preparations = %d, want %d", views, len(targets.Profiles()))
+	if views != 0 {
+		t.Errorf("before-view preparations = %d; session discovery views must be reused", views)
 	}
-	if reuse == 0 {
-		t.Error("no before work was reused inside the aggregate build")
+	if reuse < int64(len(targets.Profiles())) {
+		t.Errorf("before-work reuse = %d, want at least %d seeded profile views", reuse, len(targets.Profiles()))
 	}
 	for id, proof := range proofs {
 		if len(proof.Interpretations) != len(targets.Profiles()) {
@@ -147,7 +147,7 @@ func TestProofBatchStyleEditSharesOneAggregateProof(t *testing.T) {
 		}
 	}
 
-	fixed, count, err := ApplyFixes(doc.Text, findings, false)
+	fixed, count, err := applyDefaultFixes(doc.Text, findings, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,8 +199,8 @@ func TestProofBatchFallbackReusesBeforeWork(t *testing.T) {
 			t.Fatalf("proved finding without evidence: %#v", diagnostic)
 		}
 	}
-	if views != int64(len(targets.Profiles())) {
-		t.Errorf("before-view preparations = %d for %d attempts, want %d", views, attempts, len(targets.Profiles()))
+	if views != 0 {
+		t.Errorf("before-view preparations = %d for %d attempts; session discovery views must be reused", views, attempts)
 	}
 	if limit := int64(2 * dialogues * len(targets.Profiles())); trees > limit {
 		t.Errorf("dialogue parses = %d, want at most %d", trees, limit)
@@ -208,8 +208,8 @@ func TestProofBatchFallbackReusesBeforeWork(t *testing.T) {
 	if limit := int64(4 * dialogues * len(targets.Profiles())); hashes > limit {
 		t.Errorf("trace digests = %d, want at most %d", hashes, limit)
 	}
-	if reuse == 0 {
-		t.Error("no before work was reused across fallback attempts")
+	if reuse < int64(len(targets.Profiles())) {
+		t.Errorf("before-work reuse = %d, want at least %d seeded profile views", reuse, len(targets.Profiles()))
 	}
 
 	// Every group is exactly reproducible by a single-use build, so the
@@ -255,7 +255,7 @@ func TestProofBatchFallbackGroupsApplyAndReject(t *testing.T) {
 	if proved == 0 {
 		t.Fatal("fixture proved nothing")
 	}
-	fixed, count, err := ApplyFixes(doc.Text, findings, false)
+	fixed, count, err := applyDefaultFixes(doc.Text, findings, false)
 	if err != nil {
 		t.Fatalf("apply across independent proof groups: %v", err)
 	}
@@ -265,10 +265,10 @@ func TestProofBatchFallbackGroupsApplyAndReject(t *testing.T) {
 	if fixed == doc.Text {
 		t.Fatal("application changed no bytes")
 	}
-	if _, _, err := ApplyFixes(doc.Text+"\n", findings, false); err == nil {
+	if _, _, err := applyDefaultFixes(doc.Text+"\n", findings, false); err == nil {
 		t.Error("stale source accepted SafeFix proofs")
 	}
-	if _, _, err := ApplyFixesForTargets(doc.Text, findings, false, threeProfileTargets(t)); err == nil {
+	if _, _, err := applyFixesForTargets(doc.Text, findings, false, threeProfileTargets(t)); err == nil {
 		t.Error("changed renderer targets accepted SafeFix proofs")
 	}
 
@@ -283,7 +283,7 @@ func TestProofBatchFallbackGroupsApplyAndReject(t *testing.T) {
 	if !changed {
 		t.Fatal("no inline proof to tamper")
 	}
-	if _, _, err := ApplyFixes(doc.Text, tampered, false); err == nil {
+	if _, _, err := applyDefaultFixes(doc.Text, tampered, false); err == nil {
 		t.Error("changed proof evidence accepted")
 	}
 }
@@ -336,8 +336,11 @@ func TestProofBatchKeepsPerProfileWorkSeparate(t *testing.T) {
 	if *calls != 1 {
 		t.Fatalf("proof attempts = %d, want one aggregate build", *calls)
 	}
-	if got := proofBatchViews.Load(); got != 3 {
-		t.Errorf("before-view preparations = %d, want one per profile", got)
+	if got := proofBatchViews.Load(); got != 0 {
+		t.Errorf("before-view preparations = %d; session discovery views must be reused", got)
+	}
+	if got := proofBatchReuse.Load(); got < 3 {
+		t.Errorf("before-work reuse = %d, want at least one seeded view per profile", got)
 	}
 	proofs, edits := proofGroups(findings)
 	if len(proofs) != 1 {
@@ -367,7 +370,7 @@ func TestProofBatchKeepsPerProfileWorkSeparate(t *testing.T) {
 			t.Fatalf("one-off rebuild of %d differs from the batch proof", id)
 		}
 	}
-	fixed, count, err := ApplyFixesForTargets(doc.Text, findings, false, targets)
+	fixed, count, err := applyFixesForTargets(doc.Text, findings, false, targets)
 	if err != nil || count != proved {
 		t.Fatalf("apply: count=%d err=%v", count, err)
 	}
@@ -406,7 +409,7 @@ func TestProofBatchRejectsUnverifiableDialogueLayout(t *testing.T) {
 			t.Fatalf("Style edit survived an unverifiable dialogue layout: %#v", diagnostic)
 		}
 	}
-	fixed, count, err := ApplyFixes(doc.Text, findings, false)
+	fixed, count, err := applyDefaultFixes(doc.Text, findings, false)
 	if err != nil || count != proved {
 		t.Fatalf("apply: count=%d err=%v", count, err)
 	}

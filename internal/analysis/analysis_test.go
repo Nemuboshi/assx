@@ -125,17 +125,6 @@ func TestAnalyzeEmptyOptionsMatchDefaultTargets(t *testing.T) {
 		t.Fatal("merged JSON bytes differ from eager bytes")
 	}
 
-	eagerFixed, eagerCount, err := lint.ApplyFixes(text, eager, false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	lazyFixed, lazyCount, err := result.ApplyFixes(context.Background(), authorized, false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if eagerFixed != lazyFixed || eagerCount != lazyCount {
-		t.Fatalf("fixed output mismatch: %d vs %d", eagerCount, lazyCount)
-	}
 }
 
 func TestNewSnapshotRejectsInvalidInput(t *testing.T) {

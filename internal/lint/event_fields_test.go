@@ -42,7 +42,7 @@ func TestCustomEventFormatIsFlagged(t *testing.T) {
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
 			doc := eventDocument(test.format, standardEventDialogue("0:00:00.00", "0:00:02.00", "text"))
-			findings := diagnosticsForIDs(AnalyzeEventFields(doc), IssueEventFormat)
+			findings := diagnosticsForIDs(analyzeDocumentTest(doc), IssueEventFormat)
 			if len(findings) == 0 {
 				if test.detail != "" {
 					t.Fatalf("custom format produced no event-format finding")
@@ -78,7 +78,7 @@ func TestCustomEventFormatWithoutTextStillParsesNothingElse(t *testing.T) {
 	if len(doc.Dialogues) != 0 {
 		t.Fatalf("dialogues = %#v, want libass-style drop", doc.Dialogues)
 	}
-	if findings := diagnosticsForIDs(AnalyzeEventFields(doc), IssueShortEvent, IssueTimecode); len(findings) != 0 {
+	if findings := diagnosticsForIDs(analyzeDocumentTest(doc), IssueShortEvent, IssueTimecode); len(findings) != 0 {
 		t.Fatalf("dropped events produced field findings: %#v", findings)
 	}
 }
@@ -97,7 +97,7 @@ func TestShortEventLineIsFlagged(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			line := "Dialogue: " + test.body
 			doc := eventDocument("Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text", test.body)
-			findings := diagnosticsForIDs(AnalyzeEventFields(doc), IssueShortEvent)
+			findings := diagnosticsForIDs(analyzeDocumentTest(doc), IssueShortEvent)
 			if len(findings) != test.count {
 				t.Fatalf("line %q findings = %#v, want %d", line, findings, test.count)
 			}
@@ -111,7 +111,7 @@ func TestShortEventLineIsFlagged(t *testing.T) {
 			if finding.Line != 6 || finding.Column != strings.Index(line, "0,")+1 {
 				t.Fatalf("location = %d:%d, want 6:%d", finding.Line, finding.Column, strings.Index(line, "0,")+1)
 			}
-			if other := diagnosticsForIDs(AnalyzeEventFields(doc), IssueTimecode, IssueEventLayer, IssueKaraoke); len(other) != 0 {
+			if other := diagnosticsForIDs(analyzeDocumentTest(doc), IssueTimecode, IssueEventLayer, IssueKaraoke); len(other) != 0 {
 				t.Fatalf("truncated event also drew field findings: %#v", other)
 			}
 		})
@@ -134,7 +134,7 @@ func TestTimecodeShape(t *testing.T) {
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
 			doc := eventDocument("Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text", test.body)
-			findings := diagnosticsForIDs(AnalyzeEventFields(doc), IssueTimecode)
+			findings := diagnosticsForIDs(analyzeDocumentTest(doc), IssueTimecode)
 			if len(findings) != test.want {
 				t.Fatalf("findings = %#v, want %d", findings, test.want)
 			}
@@ -150,7 +150,7 @@ func TestTimecodeShape(t *testing.T) {
 func TestTimecodeColumnsPointAtTheirCells(t *testing.T) {
 	body := standardEventDialogue("0:00:1", "bad", "text")
 	doc := eventDocument("Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text", body)
-	findings := diagnosticsForIDs(AnalyzeEventFields(doc), IssueTimecode)
+	findings := diagnosticsForIDs(analyzeDocumentTest(doc), IssueTimecode)
 	if len(findings) != 2 {
 		t.Fatalf("findings = %#v", findings)
 	}
@@ -179,7 +179,7 @@ func TestEventDurationFindings(t *testing.T) {
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
 			doc := eventDocument("Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text", standardEventDialogue(test.start, test.end, "text"))
-			findings := diagnosticsForIDs(AnalyzeEventFields(doc), IssueEventDuration)
+			findings := diagnosticsForIDs(analyzeDocumentTest(doc), IssueEventDuration)
 			if len(findings) != test.want {
 				t.Fatalf("findings = %#v, want %d", findings, test.want)
 			}
@@ -210,7 +210,7 @@ func TestLayerFieldValues(t *testing.T) {
 		t.Run("layer/"+test.layer, func(t *testing.T) {
 			body := test.layer + ",0:00:00.00,0:00:02.00,Default,,0,0,0,,text"
 			doc := eventDocument("Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text", body)
-			findings := diagnosticsForIDs(AnalyzeEventFields(doc), IssueEventLayer)
+			findings := diagnosticsForIDs(analyzeDocumentTest(doc), IssueEventLayer)
 			if len(findings) != test.want {
 				t.Fatalf("findings = %#v, want %d", findings, test.want)
 			}
@@ -249,7 +249,7 @@ func TestEffectFieldFindings(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			body := "0,0:00:00.00,0:00:02.00,Default,,0,0,0," + test.effect + ",text"
 			doc := eventDocument("Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text", body)
-			findings := diagnosticsForIDs(AnalyzeEventFields(doc), IssueEffectField)
+			findings := diagnosticsForIDs(analyzeDocumentTest(doc), IssueEffectField)
 			if len(findings) != test.want {
 				t.Fatalf("findings = %#v, want %d", findings, test.want)
 			}
@@ -293,7 +293,7 @@ func TestKaraokeCursorFindings(t *testing.T) {
 			}
 			body := standardEventDialogue(start, end, test.text)
 			doc := eventDocument("Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text", body)
-			findings := diagnosticsForIDs(AnalyzeEventFields(doc), IssueKaraoke)
+			findings := diagnosticsForIDs(analyzeDocumentTest(doc), IssueKaraoke)
 			if len(findings) != test.want {
 				t.Fatalf("findings = %#v, want %d", findings, test.want)
 			}
@@ -329,8 +329,8 @@ func TestEventRulesRunThroughanalyzeDocumentTest(t *testing.T) {
 
 func TestNewEventRulesAreReportedWithoutFixes(t *testing.T) {
 	for _, id := range []string{IssueEventFormat, IssueShortEvent, IssueTimecode, IssueEventDuration, IssueEventLayer, IssueEffectField, IssueKaraoke} {
-		rule := RuleFor(id)
-		if !HasCondition(id) {
+		rule := ruleFor(id)
+		if !hasCondition(id) {
 			t.Fatalf("rule %s is not registered", id)
 		}
 		if rule.FixSafety != "" {

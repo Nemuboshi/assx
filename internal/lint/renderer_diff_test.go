@@ -1,7 +1,6 @@
 package lint
 
 import (
-	"assx/internal/ass/renderer"
 	"testing"
 )
 
@@ -16,9 +15,8 @@ func TestFractionalRectClipRendererDifference(t *testing.T) {
 		{text: `{\clip(1,0,100,100)}A`, want: false},
 	}
 	for _, test := range cases {
-		dialogue := renderer.Dialogue{Text: test.text, Line: 1}
 		found := false
-		for _, diagnostic := range Analyze(dialogue) {
+		for _, diagnostic := range analyzeDialogueTest(t, test.text) {
 			if isBehaviorCondition(diagnostic.Condition) && (diagnostic.Tag == "clip" || diagnostic.Tag == "iclip") {
 				found = true
 			}

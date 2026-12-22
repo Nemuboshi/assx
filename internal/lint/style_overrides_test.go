@@ -22,7 +22,7 @@ func TestRedundantStyleOverridesSafeFix(t *testing.T) {
 	if diagnostics[0].FixSafety != SafeFix || len(diagnostics[0].Edits) != 3 {
 		t.Fatalf("redundant style finding = %#v", diagnostics[0])
 	}
-	fixed, count, err := ApplyFixes(doc.Text, diagnostics, false)
+	fixed, count, err := applyDefaultFixes(doc.Text, diagnostics, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +30,7 @@ func TestRedundantStyleOverridesSafeFix(t *testing.T) {
 	if count != 1 || len(fixedDoc.Dialogues) != 1 || fixedDoc.Dialogues[0].Text != "alpha beta" {
 		t.Fatalf("fixed document (%d edits):\n%s", count, fixed)
 	}
-	if remaining := AnalyzeRedundantStyleOverrides(defaultDocument(fixed)); len(remaining) != 0 {
+	if remaining := diagnosticsForIDs(analyzeDocumentTest(defaultDocument(fixed)), IssueRedundantStyleOverrides); len(remaining) != 0 {
 		t.Fatalf("fixed document still has redundant style overrides: %#v", remaining)
 	}
 }
@@ -66,7 +66,7 @@ func TestRedundantStyleOverrideStateTracking(t *testing.T) {
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
 			doc := parseFontOverrideText(test.text)
-			got := len(AnalyzeRedundantStyleOverrides(doc)) != 0
+			got := len(diagnosticsForIDs(analyzeDocumentTest(doc), IssueRedundantStyleOverrides)) != 0
 			if got != test.want {
 				t.Fatalf("found redundant style override = %t, want %t", got, test.want)
 			}
@@ -102,7 +102,7 @@ func TestRedundantStyleOverrideProperties(t *testing.T) {
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
 			doc := parseStyleOverrideText(test.format, test.style, test.text)
-			diagnostics := AnalyzeRedundantStyleOverrides(doc)
+			diagnostics := diagnosticsForIDs(analyzeDocumentTest(doc), IssueRedundantStyleOverrides)
 			if len(diagnostics) != 1 || diagnostics[0].Condition != IssueRedundantStyleOverrides {
 				t.Fatalf("diagnostics = %#v", diagnostics)
 			}
@@ -110,7 +110,7 @@ func TestRedundantStyleOverrideProperties(t *testing.T) {
 				// Abbreviated custom Style layouts are not equivalent in xy-VSFilter.
 				t.Fatalf("finding metadata = %#v", diagnostics[0])
 			}
-			if rule := RuleFor(IssueRedundantStyleOverrides); rule.Title != "Overrides match style" || rule.Severity != Suggestion || rule.FixSafety != SafeFix {
+			if rule := ruleFor(IssueRedundantStyleOverrides); rule.Title != "Overrides match style" || rule.Severity != Suggestion || rule.FixSafety != SafeFix {
 				t.Fatalf("redundant-style rule metadata = %#v", rule)
 			}
 		})
@@ -127,7 +127,7 @@ func TestRedundantStyleOverrideRestorationAndOverlap(t *testing.T) {
 		"Default,&H00FFFFFF&,&H80000000&,&H00112233&,&H00445566&",
 		`{\alpha&H00&}A`,
 	)
-	if diagnostics := AnalyzeRedundantStyleOverrides(mixedAlpha); len(diagnostics) != 0 {
+	if diagnostics := diagnosticsForIDs(analyzeDocumentTest(mixedAlpha), IssueRedundantStyleOverrides); len(diagnostics) != 0 {
 		t.Fatalf("partially matching alpha tag was reported: %#v", diagnostics)
 	}
 
@@ -136,7 +136,7 @@ func TestRedundantStyleOverrideRestorationAndOverlap(t *testing.T) {
 	if len(diagnostics) != 1 || diagnostics[0].Condition != IssueRedundantStyleOverrides {
 		t.Fatalf("redundant sequence diagnostics = %#v", diagnostics)
 	}
-	fixed, count, err := ApplyFixes(doc.Text, diagnostics, false)
+	fixed, count, err := applyDefaultFixes(doc.Text, diagnostics, false)
 	if err != nil || count != 0 || fixed != doc.Text {
 		t.Fatalf("unproved custom-layout sequence changed source: count=%d err=%v", count, err)
 	}
@@ -152,7 +152,7 @@ func TestRedundantStyleOverridesDoNotModelUnsupportedProperties(t *testing.T) {
 	for _, text := range tags {
 		t.Run(text, func(t *testing.T) {
 			doc := parseStyleOverrideText("Name, Outline", "Default,2", text)
-			if diagnostics := AnalyzeRedundantStyleOverrides(doc); len(diagnostics) != 0 {
+			if diagnostics := diagnosticsForIDs(analyzeDocumentTest(doc), IssueRedundantStyleOverrides); len(diagnostics) != 0 {
 				t.Fatalf("unsupported property produced redundant-style: %#v", diagnostics)
 			}
 		})
@@ -187,7 +187,7 @@ func TestSameValueAssignmentsKeepPreviousEffectiveOwner(t *testing.T) {
 			if len(diagnostics) != 1 || diagnostics[0].Condition != IssueNoEffect || diagnostics[0].FixSafety != SafeFix {
 				t.Fatalf("diagnostics = %#v", diagnostics)
 			}
-			fixed, count, err := ApplyFixes(doc.Text, diagnostics, false)
+			fixed, count, err := applyDefaultFixes(doc.Text, diagnostics, false)
 			if err != nil || count != 1 || !strings.Contains(fixed, test.want) {
 				t.Fatalf("safe fix = (%q, %d, %v), want to preserve %q", fixed, count, err, test.want)
 			}
@@ -206,7 +206,7 @@ func TestRedundantStyleFixPreservesOtherTags(t *testing.T) {
 	if len(diagnostics) != 1 || diagnostics[0].Condition != IssueRedundantStyleOverrides {
 		t.Fatalf("diagnostics = %#v", diagnostics)
 	}
-	fixed, count, err := ApplyFixes(doc.Text, diagnostics, false)
+	fixed, count, err := applyDefaultFixes(doc.Text, diagnostics, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -218,7 +218,7 @@ func TestRedundantStyleFixPreservesOtherTags(t *testing.T) {
 func TestRedundantStyleRuleRejectsDuplicateDefinitions(t *testing.T) {
 	text := fontOverrideDocument(`{\fnArial}A`, "")
 	text = strings.Replace(text, "Style: Default, Arial, 20, 0, 0, 100, 100, 0\n", "Style: Default, Arial, 20, 0, 0, 100, 100, 0\nStyle: Default, Arial, 20, 0, 0, 100, 100, 0\n", 1)
-	if diagnostics := AnalyzeRedundantStyleOverrides(defaultDocument(text)); len(diagnostics) != 0 {
+	if diagnostics := diagnosticsForIDs(analyzeDocumentTest(defaultDocument(text)), IssueRedundantStyleOverrides); len(diagnostics) != 0 {
 		t.Fatalf("ambiguous style produced findings: %#v", diagnostics)
 	}
 }
@@ -295,11 +295,11 @@ func TestRedundantStyleOverridesFollowActiveResetStyle(t *testing.T) {
 		"Default",
 		`{\rOther\fs24}A{\r\fs20}B`,
 	)
-	diagnostics := AnalyzeRedundantStyleOverrides(doc)
+	diagnostics := diagnosticsForIDs(analyzeDocumentTest(doc), IssueRedundantStyleOverrides)
 	if len(diagnostics) != 1 || diagnostics[0].Condition != IssueRedundantStyleOverrides || len(diagnostics[0].Edits) != 2 {
 		t.Fatalf("diagnostics = %#v", diagnostics)
 	}
-	fixed, count, err := ApplyFixes(doc.Text, diagnostics, false)
+	fixed, count, err := applyDefaultFixes(doc.Text, diagnostics, false)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,7 +1,9 @@
 package main
 
 import (
-	"assx/internal/ass/renderer"
+	"bytes"
+	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 
@@ -16,8 +18,17 @@ func TestDefaultProfilePrefixCorrections(t *testing.T) {
 		{`{\blend(add)}x`, "b", "blend"},
 	} {
 		t.Run(tc.portable, func(t *testing.T) {
+			path := writeRendererFixture(t, tc.source)
+			var out, errOut strings.Builder
+			if code := run([]string{"--format=json", path}, &out, &errOut); code == 2 {
+				t.Fatalf("lint failed: %d %s", code, errOut.String())
+			}
+			var diagnostics []lint.Diagnostic
+			if err := json.Unmarshal([]byte(out.String()), &diagnostics); err != nil {
+				t.Fatal(err)
+			}
 			var invalid, portability bool
-			for _, d := range lint.Analyze(renderer.Dialogue{Text: tc.source}) {
+			for _, d := range diagnostics {
 				invalid = invalid || d.Condition == lint.IssueInvalidValue && d.Tag == tc.matched && d.Severity == lint.Error && d.Column == 3
 				portability = portability || d.Condition == lint.IssueVSFilterModTag && d.Tag == tc.portable && d.Severity == lint.Warning
 				if d.FixSafety != "" || len(d.Edits) != 0 {
@@ -46,8 +57,19 @@ func TestDefaultCompatibilityAddsScopedObservations(t *testing.T) {
 }
 
 func TestRejectedPositionKeepsStrictErrorAndFixFence(t *testing.T) {
-	source := `{\fs21\fs21\pos(1)\pos(4,5)}x`
-	diagnostics := lint.Analyze(renderer.Dialogue{Text: source})
+	path := writeRendererFixture(t, `{\fs21\fs21\pos(1)\pos(4,5)}x`)
+	original, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut strings.Builder
+	if code := run([]string{"--format=json", path}, &out, &errOut); code == 2 {
+		t.Fatalf("lint failed: %d %s", code, errOut.String())
+	}
+	var diagnostics []lint.Diagnostic
+	if err := json.Unmarshal([]byte(out.String()), &diagnostics); err != nil {
+		t.Fatal(err)
+	}
 	var strict bool
 	for _, diagnostic := range diagnostics {
 		strict = strict || diagnostic.Condition == lint.IssueArgumentCount && diagnostic.Severity == lint.Error
@@ -55,8 +77,19 @@ func TestRejectedPositionKeepsStrictErrorAndFixFence(t *testing.T) {
 			t.Fatal("malformed position lost its fix fence")
 		}
 	}
-	fixed, count, err := lint.ApplyFixes(source, diagnostics, false)
-	if !strict || err != nil || count != 0 || fixed != source {
-		t.Fatalf("strictness/source equality: strict=%t count=%d err=%v", strict, count, err)
+	if !strict {
+		t.Fatal("malformed position lost its strict error")
+	}
+	out.Reset()
+	errOut.Reset()
+	if code := run([]string{"--format=json", "--fix", path}, &out, &errOut); code == 2 {
+		t.Fatalf("--fix failed: %d %s", code, errOut.String())
+	}
+	after, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(after, original) {
+		t.Fatalf("--fix changed a fenced source: %q", after)
 	}
 }

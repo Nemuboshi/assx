@@ -34,7 +34,7 @@ func TestStyleAlignmentNumpadRange(t *testing.T) {
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
 			doc := defaultDocument(test.doc)
-			findings := diagnosticsForIDs(AnalyzeStyles(doc), IssueStyleAlignment)
+			findings := diagnosticsForIDs(analyzeDocumentTest(doc), IssueStyleAlignment)
 			if (len(findings) != 0) != test.want {
 				t.Fatalf("Alignment %q: findings = %#v, want report=%t", test.value, findings, test.want)
 			}
@@ -54,10 +54,10 @@ func TestStyleAlignmentNumpadRange(t *testing.T) {
 // the two rules never both report the same field.
 func TestStyleAlignmentFractionalLeftToStyleInteger(t *testing.T) {
 	doc := defaultDocument("[V4+ Styles]\nFormat: Name, Alignment\nStyle: Default,0.5\n")
-	if findings := diagnosticsForIDs(AnalyzeStyles(doc), IssueStyleAlignment); len(findings) != 0 {
+	if findings := diagnosticsForIDs(analyzeDocumentTest(doc), IssueStyleAlignment); len(findings) != 0 {
 		t.Fatalf("fractional Alignment must not be an alignment finding: %#v", findings)
 	}
-	if findings := diagnosticsForIDs(AnalyzeStyles(doc), IssueStyleInteger); len(findings) == 0 {
+	if findings := diagnosticsForIDs(analyzeDocumentTest(doc), IssueStyleInteger); len(findings) == 0 {
 		t.Fatalf("fractional Alignment must stay an style-integer finding")
 	}
 }

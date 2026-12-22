@@ -47,32 +47,8 @@ func BenchmarkAnalyzeDocumentFixtures(b *testing.B) {
 // records candidates, ProveFixes proves the request, and the proved
 // diagnostics replace their pending slots in report order.
 func analyzeDocumentSessionTest(b *testing.B, source ass.Parsed) []Diagnostic {
-	session, err := Discover(context.Background(), source, DefaultAnalysisTargets(), nil)
-	if err != nil {
-		b.Fatal(err)
-	}
-	pending := session.Findings()
-	var handles []CandidateID
-	var ordinals []int
-	for i, finding := range pending {
-		if finding.HasFixCandidate {
-			handles = append(handles, finding.Candidate)
-			ordinals = append(ordinals, i)
-		}
-	}
-	proved, err := session.ProveFixes(context.Background(), handles)
-	if err != nil {
-		b.Fatal(err)
-	}
-	session.ReleaseProofCache()
-	benchmarkCandidates = len(handles)
-	out := make([]Diagnostic, len(pending))
-	for i, finding := range pending {
-		out[i] = finding.Diagnostic
-	}
-	for i, diagnostic := range proved {
-		out[ordinals[i]] = diagnostic
-	}
+	out, candidates := analyzeDocumentSession(b, source, DefaultAnalysisTargets())
+	benchmarkCandidates = candidates
 	return out
 }
 
@@ -136,7 +112,7 @@ func benchmarkStyleEditStage(b *testing.B) {
 	if styleProofs != 1 || dialogueProofs != want {
 		b.Fatalf("style-edit stage proofs: style=%d dialogue=%d, want 1 and %d", styleProofs, dialogueProofs, want)
 	}
-	fixed, count, err := ApplyFixes(text, findings, false)
+	fixed, count, err := applyDefaultFixes(text, findings, false)
 	if err != nil || count != 1+want || strings.Contains(fixed, `,0.0,0,0,1`) {
 		b.Fatalf("style-edit stage fixed output: applied=%d err=%v", count, err)
 	}
@@ -201,7 +177,7 @@ func TestBenchmarkLateProofFailure(t *testing.T) {
 			t.Fatalf("line %d has %d no-effect candidates, repeated bold found=%v", dialogue.Line, noEffects, finalCandidate)
 		}
 	}
-	fixed, count, err := ApplyFixes(doc.Text, findings, false)
+	fixed, count, err := applyDefaultFixes(doc.Text, findings, false)
 	want := strings.Replace(doc.Text, `\b1\b1\fs20\fs20`, `\b1`, dialogues-1)
 	if err != nil || count != 3*(dialogues-1) || fixed != want {
 		t.Fatalf("safe prefix application: count=%d err=%v, source matches=%v", count, err, fixed == want)
@@ -221,7 +197,7 @@ func BenchmarkApplyFixesScaling(b *testing.B) {
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
 				before := proofMembershipComparisons.Load()
-				fixed, count, err := ApplyFixes(doc.Text, findings, false)
+				fixed, count, err := applyDefaultFixes(doc.Text, findings, false)
 				if err != nil || count != 3*dialogues {
 					b.Fatalf("apply: count=%d err=%v", count, err)
 				}
@@ -343,7 +319,7 @@ func BenchmarkDiscoveryFixtures(b *testing.B) {
 	display := DefaultAnalysisTargets()
 	for _, test := range perftest.Cases(b) {
 		source := ass.ParseSource(test.Text)
-		shared, err := PrepareDocument(context.Background(), source, display.Profiles())
+		shared, err := prepareDocument(context.Background(), source, display.Profiles())
 		if err != nil {
 			b.Fatal(err)
 		}

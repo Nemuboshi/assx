@@ -1,7 +1,6 @@
 package lint
 
 import (
-	"assx/internal/ass/renderer"
 	"testing"
 )
 
@@ -16,7 +15,8 @@ func TestVSFilterModTagsWarnWithoutAutomaticFixes(t *testing.T) {
 	for _, tag := range tags {
 		t.Run(tag, func(t *testing.T) {
 			text := "{\\" + tag + "(1)}x"
-			diagnostics := Analyze(renderer.Dialogue{Text: text})
+			source := dialogueTestDocument(text)
+			diagnostics := analyzeDialogueTest(t, text)
 			var diagnostic Diagnostic
 			for _, finding := range diagnostics {
 				if finding.Condition == IssueVSFilterModTag && finding.Tag == tag {
@@ -36,8 +36,8 @@ func TestVSFilterModTagsWarnWithoutAutomaticFixes(t *testing.T) {
 			if safe != 0 || unsafe != 0 || unfixable != len(diagnostics) {
 				t.Fatalf("fix counts = (%d, %d, %d)", safe, unsafe, unfixable)
 			}
-			fixed, count, err := ApplyFixes(text, diagnostics, true)
-			if err != nil || count != 0 || fixed != text {
+			fixed, count, err := applyDefaultFixes(source, diagnostics, true)
+			if err != nil || count != 0 || fixed != source {
 				t.Fatalf("fix result = (%q, %d, %v)", fixed, count, err)
 			}
 		})
@@ -63,14 +63,14 @@ func TestVSFilterModTagDisablesDialogueFixes(t *testing.T) {
 	if !foundWarning || !foundNoEffect {
 		t.Fatalf("expected compatibility and no-effect findings, got %#v", diagnostics)
 	}
-	fixed, count, err := ApplyFixes(doc.Text, diagnostics, true)
+	fixed, count, err := applyDefaultFixes(doc.Text, diagnostics, true)
 	if err != nil || count != 0 || fixed != doc.Text {
 		t.Fatalf("fix result = (%q, %d, %v)", fixed, count, err)
 	}
 }
 
 func TestCommonTagsDoNotGetVSFilterModWarning(t *testing.T) {
-	diagnostics := Analyze(renderer.Dialogue{Text: `{\fs20}x`})
+	diagnostics := analyzeDialogueTest(t, `{\fs20}x`)
 	for _, diagnostic := range diagnostics {
 		if diagnostic.Condition == IssueVSFilterModTag {
 			t.Fatalf("common tag got VSFilterMod warning: %#v", diagnostic)

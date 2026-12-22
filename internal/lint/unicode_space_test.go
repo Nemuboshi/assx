@@ -26,7 +26,7 @@ func TestUnicodeSpaceArgumentsHaveNoSafeFix(t *testing.T) {
 						t.Fatalf("unicode space authorized a fix: %#v", diagnostic)
 					}
 				}
-				fixed, count, err := ApplyFixes(doc.Text, findings, false)
+				fixed, count, err := applyDefaultFixes(doc.Text, findings, false)
 				if err != nil || count != 0 || fixed != doc.Text {
 					t.Fatalf("unicode space fix was applied: count=%d err=%v", count, err)
 				}
@@ -39,7 +39,7 @@ func TestUnicodeSpaceArgumentsHaveNoSafeFix(t *testing.T) {
 func TestASCIISpaceArgumentsKeepSafeFixes(t *testing.T) {
 	doc := parseFontOverrideText("{\\fs20\\fs 20}A")
 	findings := analyzeDocumentTest(doc)
-	fixed, count, err := ApplyFixes(doc.Text, findings, false)
+	fixed, count, err := applyDefaultFixes(doc.Text, findings, false)
 	if err != nil || count == 0 || fixed == doc.Text {
 		t.Fatalf("ascii space fix was lost: count=%d err=%v", count, err)
 	}

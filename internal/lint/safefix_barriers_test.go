@@ -34,8 +34,7 @@ func TestLateUnmodeledTagsRevokeLintSafeFixes(t *testing.T) {
 				diagnostics []Diagnostic
 			}{
 				{"document lint", analyzeDocumentTest(doc)},
-				{"redundant-style standalone", AnalyzeRedundantStyleOverrides(doc)},
-				{"no-effect standalone", Analyze(doc.Dialogues[0])},
+				{"single-renderer document lint", analyzeRendererTest(doc, DefaultAnalysisTargets().Primary)},
 			} {
 				t.Run(consumer.name, func(t *testing.T) {
 					var relevant []Diagnostic
@@ -47,7 +46,7 @@ func TestLateUnmodeledTagsRevokeLintSafeFixes(t *testing.T) {
 							}
 						}
 					}
-					fixed, count, err := ApplyFixes(doc.Text, relevant, false)
+					fixed, count, err := applyDefaultFixes(doc.Text, relevant, false)
 					if err != nil || count != 0 || fixed != doc.Text {
 						t.Fatalf("unproven fix was applied: count=%d err=%v", count, err)
 					}

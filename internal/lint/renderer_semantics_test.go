@@ -1,18 +1,16 @@
 package lint
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"assx/internal/ass"
 	"assx/internal/ass/renderer"
 )
 
 func TestRendererScopedASS006DoesNotInventSafeFix(t *testing.T) {
-	dialogue := renderer.Dialogue{
-		Text: `{\pos(1,2,3)\pos(4,5)}A`,
-		Line: 1,
-	}
 	for _, tc := range []struct {
 		kind renderer.Kind
 		want int
@@ -31,7 +29,12 @@ func TestRendererScopedASS006DoesNotInventSafeFix(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		findings := AnalyzeNoEffectsForRenderer(dialogue, profile)
+		var findings []Diagnostic
+		for _, finding := range analyzeDialoguePendingTest(t, `{\pos(1,2,3)\pos(4,5)}A`, profile) {
+			if finding.Diagnostic.Condition == IssueNoEffect {
+				findings = append(findings, finding.Diagnostic)
+			}
+		}
 		if len(findings) != tc.want {
 			t.Errorf("%s no-effect=%#v, want %d", tc.kind, findings, tc.want)
 		}
@@ -52,11 +55,20 @@ func TestRendererScopedASS013DoesNotInventSafeFix(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	findings := AnalyzeRedundantStyleOverridesForRenderer(defaultDocument(string(content)), profile)
+	session, err := Discover(context.Background(), ass.ParseSource(string(content)), AnalysisTargets{Primary: profile}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var findings []PendingFinding
+	for _, finding := range session.Findings() {
+		if finding.Diagnostic.Condition == IssueRedundantStyleOverrides {
+			findings = append(findings, finding)
+		}
+	}
 	if len(findings) != 1 {
 		t.Fatalf("scoped style findings = %#v", findings)
 	}
-	if findings[0].Condition != IssueRedundantStyleOverrides || findings[0].FixSafety != "" || len(findings[0].Edits) != 0 {
+	if findings[0].Diagnostic.FixSafety != "" || len(findings[0].Diagnostic.Edits) != 0 {
 		t.Fatalf("redundant-style must not promote single-renderer equivalence to a SafeFix: %#v", findings[0])
 	}
 }

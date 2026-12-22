@@ -62,10 +62,6 @@ type FixProof struct {
 	VerificationBasis []string         `json:"verification_basis"`
 }
 
-func defaultFixTargets() []renderer.Profile {
-	return DefaultAnalysisTargets().Profiles()
-}
-
 // proofBuilder is the single entry to SafeFix proof construction. Tests
 // observe invocation; production calls resolve to the request batch build.
 var proofBuilder = buildFixProofBatch
@@ -80,14 +76,6 @@ func fixTargets(profiles []renderer.Profile) []FixTarget {
 		targets = append(targets, FixTarget{Renderer: profile.Kind().String()})
 	}
 	return targets
-}
-
-func proveSafeFixes(doc renderer.Document, diagnostics []Diagnostic, profiles []renderer.Profile) []Diagnostic {
-	proved, err := proveSafeFixesBatchContext(context.Background(), doc, diagnostics, profiles, nil)
-	if err != nil {
-		return diagnostics
-	}
-	return proved
 }
 
 // proveSafeFixesBatchContext proves one request's candidates. The batch owns

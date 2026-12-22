@@ -26,18 +26,18 @@ func TestSafeFixRequestedTargetScope(t *testing.T) {
 			if safe == 0 {
 				t.Fatal("no scoped fix")
 			}
-			fixed, count, err := ApplyFixesForTargets(doc.Text, ds, false, targets)
+			fixed, count, err := applyFixesForTargets(doc.Text, ds, false, targets)
 			if err != nil || count == 0 || !strings.Contains(fixed, `{\fs21}A`) {
 				t.Fatalf("apply: count=%d err=%v", count, err)
 			}
 			wider := AnalysisTargets{Primary: libass, Compatibility: []renderer.Profile{xy, mod}}
 			if len(targets.Profiles()) < len(wider.Profiles()) {
-				if _, _, err := ApplyFixesForTargets(doc.Text, ds, false, wider); err == nil {
+				if _, _, err := applyFixesForTargets(doc.Text, ds, false, wider); err == nil {
 					t.Fatal("subset proof authorized wider targets")
 				}
 			}
 			if targets.Primary == mod {
-				if _, _, err := ApplyFixes(doc.Text, ds, false); err == nil {
+				if _, _, err := applyDefaultFixes(doc.Text, ds, false); err == nil {
 					t.Fatal("Mod proof authorized default scope")
 				}
 			}
@@ -69,7 +69,7 @@ func TestSafeFixRejectsProofTampering(t *testing.T) {
 				t.Fatal("no proof")
 			}
 			mutation.change(proof)
-			if _, _, err := ApplyFixesForTargets(doc.Text, ds, false, targets); err == nil {
+			if _, _, err := applyFixesForTargets(doc.Text, ds, false, targets); err == nil {
 				t.Fatal("tampered proof authorized a fix")
 			}
 		})
@@ -88,7 +88,7 @@ func TestSafeFixRejectsForeignProfile(t *testing.T) {
 		t.Fatal("pinned VSFilterMod profile is not comparable")
 	}
 	targets := AnalysisTargets{Primary: other}
-	if _, _, err := ApplyFixesForTargets(doc.Text, ds, false, targets); err != nil {
+	if _, _, err := applyFixesForTargets(doc.Text, ds, false, targets); err != nil {
 		t.Fatalf("proof rejected the pinned profile: %v", err)
 	}
 	safe, _, _ := CountFixes(analyzeTargetsTest(doc, targets))
@@ -112,7 +112,7 @@ func TestSafeFixRejectsChangedSourceWithRequestedPolicy(t *testing.T) {
 	targets := AnalysisTargets{Primary: libass}
 	doc := parseFontOverrideText(`{\fs21\fs21}A`)
 	ds := analyzeTargetsTest(doc, targets)
-	if _, _, err := ApplyFixesForTargets(doc.Text+"changed", ds, false, targets); err == nil {
+	if _, _, err := applyFixesForTargets(doc.Text+"changed", ds, false, targets); err == nil {
 		t.Fatal("stale proof authorized changed source")
 	}
 }
@@ -136,10 +136,10 @@ func TestSafeFixScopeDoesNotTrustDiagnosticRenderer(t *testing.T) {
 			Renderer: "VSFilterMod", Role: RoleCompared, Status: StatusAccepted,
 		})
 	}
-	if _, _, err := ApplyFixesForTargets(doc.Text, submitted, false, DefaultAnalysisTargets()); err == nil {
+	if _, _, err := applyFixesForTargets(doc.Text, submitted, false, DefaultAnalysisTargets()); err == nil {
 		t.Fatal("diagnostic scope expanded proof authorization")
 	}
-	if _, count, err := ApplyFixesForTargets(doc.Text, submitted, false, targets); err != nil || count == 0 {
+	if _, count, err := applyFixesForTargets(doc.Text, submitted, false, targets); err != nil || count == 0 {
 		t.Fatalf("valid caller scope rejected: %v", err)
 	}
 }

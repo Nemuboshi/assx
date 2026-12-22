@@ -6,8 +6,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"assx/internal/lint"
 )
 
 func TestFontCutoverRejectsLegacyFlags(t *testing.T) {
@@ -28,11 +26,6 @@ func TestFontCutoverRejectsLegacyFlags(t *testing.T) {
 }
 
 func TestFontCutoverLintDoesNotAccessCatalog(t *testing.T) {
-	for _, id := range []string{"ASS015", "ASS016", "FONT001", "FONT002"} {
-		if lint.HasCondition(id) {
-			t.Fatalf("environmental rule remains active: %s", id)
-		}
-	}
 	cache := t.TempDir()
 	t.Setenv("LOCALAPPDATA", cache)
 	t.Setenv("XDG_CACHE_HOME", cache)

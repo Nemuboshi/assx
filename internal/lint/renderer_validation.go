@@ -12,18 +12,6 @@ import (
 	"assx/internal/semantic"
 )
 
-// AnalyzeForRenderer validates a dialogue under exactly one pinned renderer.
-// Findings are renderer-local observations, never all-target SafeFix proofs.
-func AnalyzeForRenderer(dialogue renderer.Dialogue, profile renderer.Profile) []Diagnostic {
-	findings, _ := analyzeResolvedDialogue(dialogue, profile, nil, nil, nil)
-	return scopeDiagnostics(findings, profile)
-}
-
-func analyzeDocumentForProfile(doc renderer.Document, profile renderer.Profile, policy RulePolicy) []Diagnostic {
-	findings, _ := analyzeDocumentForProfileContext(context.Background(), ass.ParseSource(doc.Text), doc, profile, policy, nil)
-	return findings
-}
-
 // analyzeDocumentForProfileContext checks cancellation between dialogues.
 // One dialogue is the smallest unit of work and runs without a check.
 // A shared analysis supplies one projected view per profile and reuses
@@ -47,10 +35,10 @@ func analyzeDocumentForProfileContext(ctx context.Context, source ass.Parsed, de
 		view = prepared.Views[profile]
 	}
 	doc := view.Document
-	diagnostics := AnalyzeHeaders(doc)
-	diagnostics = append(diagnostics, AnalyzeKeywords(doc)...)
+	diagnostics := analyzeHeaders(doc)
+	diagnostics = append(diagnostics, analyzeKeywords(doc)...)
 	diagnostics = append(diagnostics, analyzeStyles(doc)...)
-	diagnostics = append(diagnostics, analyzeEventFields(doc, profile, false)...)
+	diagnostics = append(diagnostics, analyzeEventFields(doc)...)
 	diagnostics = append(diagnostics, analyzeStyleReferences(doc, profile)...)
 
 	styles := semantic.StyleStatesByName(doc.StyleFields)
@@ -89,45 +77,6 @@ func analyzeDocumentForProfileContext(ctx context.Context, source ass.Parsed, de
 	return diagnostics, nil
 }
 
-// scopeDiagnostics annotates the explicit scope and enforces the P08 proof
-// boundary for ALL diagnostics, including shared header and Style checks.
-func scopeDiagnostics(diagnostics []Diagnostic, profile renderer.Profile) []Diagnostic {
-	for i := range diagnostics {
-		diagnostics[i].Renderers = []Observation{{
-			Renderer: profile.Kind().String(),
-			Role:     RolePrimary,
-			Status:   statusForCondition(diagnostics[i].Condition),
-		}}
-		diagnostics[i].FixSafety = ""
-		diagnostics[i].FixProof = nil
-		diagnostics[i].FixProofRef = 0
-		diagnostics[i].Edits = nil
-	}
-	sort.SliceStable(diagnostics, func(i, j int) bool {
-		if diagnostics[i].Line == diagnostics[j].Line {
-			return diagnostics[i].Column < diagnostics[j].Column
-		}
-		return diagnostics[i].Line < diagnostics[j].Line
-	})
-	// A source location may yield different rules, but repeating the exact
-	// same observation offers no value (e.g. overlapping parsed views).
-	type key struct {
-		id, tag, field, detail string
-		line, column           int
-	}
-	seen := make(map[key]bool, len(diagnostics))
-	out := diagnostics[:0]
-	for _, d := range diagnostics {
-		k := key{d.Condition, d.Tag, d.Field, d.Detail, d.Line, d.Column}
-		if seen[k] {
-			continue
-		}
-		seen[k] = true
-		out = append(out, d)
-	}
-	return out
-}
-
 // analyzeResolvedDialogue validates one dialogue. A caller without request
 // preparation passes nil, and the dialogue resolves once for this pass.
 func analyzeResolvedDialogue(dialogue renderer.Dialogue, profile renderer.Profile, styles map[string]semantic.StyleState, collector *styleRunCollector, prepared *semantic.PreparedDialogue) ([]Diagnostic, *Diagnostic) {
@@ -141,7 +90,7 @@ func analyzeResolvedDialogue(dialogue renderer.Dialogue, profile renderer.Profil
 			continue
 		}
 		if strings.TrimSpace(node.Block.Content) == "" {
-			rule := RuleFor(IssueEmptyOverrideBlock)
+			rule := ruleFor(IssueEmptyOverrideBlock)
 			analyzer.diagnostics = append(analyzer.diagnostics, Diagnostic{
 				Condition: rule.Condition, Severity: rule.Severity, Title: rule.Title,
 				Description: rule.Description, Fix: rule.Fix,
@@ -346,7 +295,7 @@ func (d *resolvedDrawingCollector) flush() {
 	if len(d.fragments) == 0 {
 		return
 	}
-	rule := RuleFor(IssueMalformedDrawing)
+	rule := ruleFor(IssueMalformedDrawing)
 	for _, problem := range ass.ParseDrawing(d.fragments).Issues {
 		d.findings = append(d.findings, Diagnostic{
 			Condition: rule.Condition, Severity: rule.Severity, Title: rule.Title,

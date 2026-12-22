@@ -129,12 +129,12 @@ func (membership proofEditMembership) contains(candidate FixEditProof) bool {
 	return ok
 }
 
-func ApplyFixes(text string, diagnostics []Diagnostic, includeUnsafe bool) (string, int, error) {
-	return ApplyFixesForTargets(text, diagnostics, includeUnsafe, DefaultAnalysisTargets())
+func applyDefaultFixes(text string, diagnostics []Diagnostic, includeUnsafe bool) (string, int, error) {
+	return applyFixesForTargets(text, diagnostics, includeUnsafe, DefaultAnalysisTargets())
 }
 
-// ApplyFixesForTargets checks every SafeFix against the same analysis policy.
-func ApplyFixesForTargets(text string, diagnostics []Diagnostic, includeUnsafe bool, targets AnalysisTargets) (string, int, error) {
+// applyFixesForTargets checks every SafeFix against the same analysis policy.
+func applyFixesForTargets(text string, diagnostics []Diagnostic, includeUnsafe bool, targets AnalysisTargets) (string, int, error) {
 	return applyFixes(text, diagnostics, includeUnsafe, targets, nil)
 }
 

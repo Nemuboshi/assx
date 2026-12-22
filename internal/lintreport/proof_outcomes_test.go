@@ -1,7 +1,6 @@
 package lintreport
 
 import (
-	"assx/internal/ass/renderer"
 	"encoding/json"
 	"testing"
 
@@ -9,8 +8,9 @@ import (
 )
 
 func TestReportFixOutcomesUseValidatedGroupedProofs(t *testing.T) {
-	doc := renderer.Document{Text: `{\fs21\fs21}A{\fs22\fs22}B`, Dialogues: []renderer.Dialogue{{Text: `{\fs21\fs21}A{\fs22\fs22}B`, Line: 1}}}
-	diagnostics := lint.Analyze(doc.Dialogues[0])
+	source := "[Script Info]\nScriptType: v4.00+\nPlayResX: 640\nPlayResY: 480\nLayoutResX: 640\nLayoutResY: 480\nYCbCr Matrix: None\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Default,Arial,20,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,2,2,0,0,0,1\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:00.00,0:00:01.00,Default,,0,0,0,,{\\fs21\\fs21}A{\\fs22\\fs22}B\n"
+	doc := defaultDocument(source)
+	diagnostics := analyzeDocument(t, doc)
 	data, err := json.Marshal(diagnostics)
 	if err != nil {
 		t.Fatal(err)

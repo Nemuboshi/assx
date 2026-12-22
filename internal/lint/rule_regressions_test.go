@@ -1,7 +1,6 @@
 package lint
 
 import (
-	"assx/internal/ass/renderer"
 	"os"
 	"strings"
 	"testing"
@@ -21,8 +20,7 @@ func diagnosticsForIDs(diags []Diagnostic, ids ...string) []Diagnostic {
 
 func TestEmptyParenthesizedClipIsIgnored(t *testing.T) {
 	text := `before{\clip()}after`
-	dialogue := renderer.Dialogue{Text: text, Line: 1}
-	findings := Analyze(dialogue)
+	findings := analyzeDialogueTest(t, text)
 	if got := diagnosticsForIDs(findings, IssueArgumentCount, IssueOverrideJunk); len(got) != 0 {
 		t.Fatalf("empty clip produced diagnostics: %#v", got)
 	}
@@ -56,9 +54,8 @@ func TestLegacyAlignmentAliasRendererDifference(t *testing.T) {
 		{text: `{\a12}A`, want: false},
 	}
 	for _, test := range cases {
-		dialogue := renderer.Dialogue{Text: test.text, Line: 1}
 		found := false
-		for _, diagnostic := range Analyze(dialogue) {
+		for _, diagnostic := range analyzeDialogueTest(t, test.text) {
 			if isBehaviorCondition(diagnostic.Condition) && diagnostic.Tag == "a" {
 				found = true
 			}
@@ -83,8 +80,7 @@ func TestUnterminatedOverrideBlock(t *testing.T) {
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
-			dialogue := renderer.Dialogue{Text: test.text, Line: 1}
-			findings := diagnosticsForIDs(Analyze(dialogue), IssueUnterminatedBlock)
+			findings := diagnosticsForIDs(analyzeDialogueTest(t, test.text), IssueUnterminatedBlock)
 			if len(findings) != test.want {
 				t.Fatalf("findings = %#v, want %d", findings, test.want)
 			}
@@ -116,7 +112,7 @@ func TestMalformedStyleColourFields(t *testing.T) {
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
 			doc := defaultDocument("[V4+ Styles]\nFormat: Name, PrimaryColour\nStyle: Default," + test.value + "\n")
-			findings := diagnosticsForIDs(AnalyzeStyles(doc), IssueMalformedStyleColour)
+			findings := diagnosticsForIDs(analyzeDocumentTest(doc), IssueMalformedStyleColour)
 			if (len(findings) != 0) != test.want {
 				t.Fatalf("findings = %#v, want report=%t", findings, test.want)
 			}
@@ -145,7 +141,7 @@ func TestKeywordCaseWarnings(t *testing.T) {
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
 			doc := defaultDocument(test.text)
-			findings := diagnosticsForIDs(AnalyzeKeywords(doc), IssueKeywordCase)
+			findings := diagnosticsForIDs(analyzeKeywords(doc), IssueKeywordCase)
 			if len(findings) != len(test.want) {
 				t.Fatalf("findings = %#v, want %v", findings, test.want)
 			}
@@ -160,7 +156,7 @@ func TestKeywordCaseWarnings(t *testing.T) {
 
 func TestRegistryCoversAllShippedRules(t *testing.T) {
 	for _, id := range []string{IssueUnterminatedBlock, IssueMalformedStyleColour, IssueKeywordCase} {
-		rule := RuleFor(id)
+		rule := ruleFor(id)
 		if rule.Condition != id || rule.Title == "" || rule.Description == "" || rule.Fix == "" {
 			t.Fatalf("rule %s metadata = %#v", id, rule)
 		}

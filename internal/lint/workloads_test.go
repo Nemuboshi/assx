@@ -53,7 +53,7 @@ func TestStyleEditWorkloadProvesDocumentWide(t *testing.T) {
 		t.Fatalf("safe fix count=%d, want %d", safe, styleCandidates+dialogueCandidates)
 	}
 
-	fixed, count, err := ApplyFixes(text, findings, false)
+	fixed, count, err := applyDefaultFixes(text, findings, false)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -31,7 +31,7 @@ func TestApplyRechecksCombinedIndependentProofGroups(t *testing.T) {
 	if len(separate) != 2 {
 		t.Fatalf("need two independent proof groups, got %d", len(separate))
 	}
-	fixed, count, err := ApplyFixesForTargets(doc.Text, separate, false, targets)
+	fixed, count, err := applyFixesForTargets(doc.Text, separate, false, targets)
 	if err != nil || count != 2 || strings.Contains(fixed, `\fs21\fs21`) || strings.Contains(fixed, `\fs22\fs22`) {
 		t.Fatalf("combined reset/transform proof: count=%d err=%v", count, err)
 	}
