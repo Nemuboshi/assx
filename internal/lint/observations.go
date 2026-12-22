@@ -28,7 +28,7 @@ func observationStatus(result renderer.Result) Status {
 		return StatusUnmodeled
 	case result.Signature == renderer.SignatureInferred:
 		return StatusInferred
-	case unrecognizedHead(result):
+	case unrecognizedHead(result, renderer.DecodeTagWithSpec(resolvedLintTag(result, false), result.Policy, true)):
 		return StatusUnknown
 	}
 	return StatusAccepted
@@ -208,11 +208,6 @@ func applyResolutions(ctx context.Context, source ass.Parsed, targets AnalysisTa
 				}
 				span := result.Source.AtDocumentOffset(start)
 				key := resolutionKey{span.Start, span.End}
-				observation := Observation{
-					Renderer: profile.Kind().String(),
-					Role:     RoleCompared,
-					Status:   observationStatus(result),
-				}
 				primaryResult, hasPrimary := primary[key]
 				equal := hasPrimary && sameResolution(primaryResult, result)
 				var scratch []Diagnostic
@@ -241,10 +236,13 @@ func applyResolutions(ctx context.Context, source ass.Parsed, targets AnalysisTa
 							Status: scratchAt[finding.Condition],
 						})
 					case resolutionObservable(finding.Condition):
-						if observation.Status != StatusAccepted && finding.Condition != observationCondition(result) {
+						status := observationStatus(result)
+						if status != StatusAccepted && finding.Condition != observationCondition(result) {
 							continue
 						}
-						finding.Renderers = append(finding.Renderers, observation)
+						finding.Renderers = append(finding.Renderers, Observation{
+							Renderer: profile.Kind().String(), Role: RoleCompared, Status: status,
+						})
 					case deepCheckable(finding.Condition):
 						status := StatusAccepted
 						if equal {

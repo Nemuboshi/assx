@@ -193,12 +193,9 @@ func resolvedLintTag(result renderer.Result, nested bool) renderer.Tag {
 // unrecognizedHead reports a bare command whose complete head has no
 // recognized value: the renderer consumes the shorter prefix and drops the
 // rest. The cascade and the compared status mapping share this predicate.
-func unrecognizedHead(result renderer.Result) bool {
-	if result.Form != renderer.Bare || result.Shadowed != "" || len(result.Args) != 1 ||
-		result.Policy.Value == 0 || result.Name == "fn" {
-		return false
-	}
-	return renderer.DecodeTagWithSpec(resolvedLintTag(result, false), result.Policy, true).Argument(0).Consumed == 0
+func unrecognizedHead(result renderer.Result, ir renderer.TagIR) bool {
+	return result.Form == renderer.Bare && result.Shadowed == "" && len(result.Args) == 1 &&
+		result.Policy.Value != 0 && result.Name != "fn" && ir.Argument(0).Consumed == 0
 }
 
 func (a *dialogueAnalyzer) consumeResolved(tag renderer.Tag, result renderer.Result, profile renderer.Profile) {
@@ -240,7 +237,7 @@ func (a *dialogueAnalyzer) consumeResolved(tag renderer.Tag, result renderer.Res
 		return
 	}
 	ir := renderer.DecodeTagWithSpec(tag, result.Policy, true)
-	if unrecognizedHead(result) {
+	if unrecognizedHead(result, ir) {
 		a.add(IssueUnknownTag, tag, "The complete command head has no recognized value; the selected renderer consumes a shorter prefix.")
 		return
 	}
