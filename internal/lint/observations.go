@@ -28,6 +28,8 @@ func observationStatus(result renderer.Result) Status {
 		return StatusUnmodeled
 	case result.Signature == renderer.SignatureInferred:
 		return StatusInferred
+	case unrecognizedHead(result):
+		return StatusUnknown
 	}
 	return StatusAccepted
 }

@@ -21,6 +21,7 @@ func TestObservationStatusAndCondition(t *testing.T) {
 		{"rejected signature", renderer.Result{Closed: true, Status: renderer.Matched, HasPolicy: true, Signature: renderer.SignatureRejected}, IssueArgumentCount, StatusRejected},
 		{"inferred signature", renderer.Result{Closed: true, Status: renderer.Matched, HasPolicy: true, Signature: renderer.SignatureInferred}, IssueRendererUnresolved, StatusInferred},
 		{"no policy", renderer.Result{Closed: true, Status: renderer.Matched}, IssueRendererUnresolved, StatusUnmodeled},
+		{"unrecognized head", renderer.Result{Closed: true, Status: renderer.Matched, HasPolicy: true, Signature: renderer.SignatureVerified, Form: renderer.Bare, Name: "u", Policy: spec.TagSpec{Value: spec.IntegerValue}, Args: []renderer.Argument{{Raw: "nknownTag"}}}, IssueUnknownTag, StatusUnknown},
 		{"accepted", renderer.Result{Closed: true, Status: renderer.Matched, HasPolicy: true, Signature: renderer.SignatureVerified}, "", StatusAccepted},
 	} {
 		status := observationStatus(test.result)
@@ -31,6 +32,23 @@ func TestObservationStatusAndCondition(t *testing.T) {
 			t.Errorf("%s: condition = %q, want %q", test.name, condition, test.condition)
 		}
 	}
+}
+
+// A compared renderer that decodes an unrecognized head like the primary
+// reports the same unknown-tag condition, not an accepted observation.
+func TestComparedUnrecognizedHeadStaysUnknown(t *testing.T) {
+	for _, diagnostic := range analyzeDialogueTest(t, `{\unknownTag}x`) {
+		if diagnostic.Condition != IssueUnknownTag {
+			continue
+		}
+		if len(diagnostic.Renderers) != 2 ||
+			diagnostic.Renderers[0].Role != RolePrimary || diagnostic.Renderers[0].Status != StatusUnknown ||
+			diagnostic.Renderers[1].Role != RoleCompared || diagnostic.Renderers[1].Status != StatusUnknown {
+			t.Fatalf("unrecognized head observations = %#v", diagnostic.Renderers)
+		}
+		return
+	}
+	t.Fatal("unrecognized head produced no unknown-tag finding")
 }
 
 // A compared renderer that rejects a signature the primary accepts creates
