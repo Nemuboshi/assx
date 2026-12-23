@@ -67,6 +67,13 @@ type Diagnostic struct {
 	spanJSON    bool
 }
 
+func (d *Diagnostic) RevokeFix() {
+	d.FixSafety = ""
+	d.Edits = nil
+	d.FixProof = nil
+	d.FixProofRef = 0
+}
+
 func analyzeUnterminatedBlocks(dialogue renderer.Dialogue) []Diagnostic {
 	text := dialogue.Text
 	var diagnostics []Diagnostic
@@ -79,7 +86,7 @@ func analyzeUnterminatedBlocks(dialogue renderer.Dialogue) []Diagnostic {
 		if close < 0 {
 			rule := ruleFor(IssueUnterminatedBlock)
 			diagnostics = append(diagnostics, Diagnostic{
-				Condition: rule.Condition, Severity: rule.Severity, Title: rule.Title, Description: rule.Description,
+				Condition: rule.Condition, Title: rule.Title, Description: rule.Description,
 				Fix: rule.Fix, Line: dialogue.Line, Column: open + 1,
 				Detail:  fmt.Sprintf("No closing brace follows the '{' at column %d; the rest of the line renders as literal text.", open+1),
 				Sources: rule.Sources, SourceSpan: &ass.ConcreteSpan{Start: dialogue.TextStart + open, End: dialogue.TextStart + open + 1},
@@ -147,7 +154,7 @@ func (a *dialogueAnalyzer) add(id string, tag renderer.Tag, detail string) {
 	rule := ruleFor(id)
 	span := ass.ConcreteSpan{Start: a.textStart + tag.Start, End: a.textStart + tag.End}
 	a.diagnostics = append(a.diagnostics, Diagnostic{
-		Condition: rule.Condition, Severity: rule.Severity, Title: rule.Title, Description: rule.Description,
+		Condition: rule.Condition, Title: rule.Title, Description: rule.Description,
 		Fix: rule.Fix, FixSafety: rule.FixSafety, Line: a.line, Column: tag.Column, Tag: tag.Name,
 		Detail: detail, Sources: rule.Sources, SourceSpan: &span,
 	})
@@ -243,7 +250,7 @@ func analyzeRepeatedOpenBraces(dialogue renderer.Dialogue) []Diagnostic {
 		if runEnd > open+1 {
 			rule := ruleFor(IssueRepeatedOpenBrace)
 			diagnostics = append(diagnostics, Diagnostic{
-				Condition: rule.Condition, Severity: rule.Severity, Title: rule.Title, Description: rule.Description,
+				Condition: rule.Condition, Title: rule.Title, Description: rule.Description,
 				Fix: rule.Fix, FixSafety: rule.FixSafety, Line: dialogue.Line, Column: open + 2,
 				Edits:   []TextEdit{{Start: dialogue.TextStart + open + 1, End: dialogue.TextStart + runEnd}},
 				Sources: rule.Sources, SourceSpan: &ass.ConcreteSpan{Start: dialogue.TextStart + open + 1, End: dialogue.TextStart + runEnd},

@@ -84,7 +84,7 @@ func headerDiagnostic(doc renderer.Document, id string, field renderer.HeaderFie
 		span = ass.ConcreteSpan{Start: field.ValueStart, End: field.ValueEnd}
 	}
 	return Diagnostic{
-		Condition: rule.Condition, Severity: rule.Severity, FixSafety: rule.FixSafety,
+		Condition: rule.Condition, FixSafety: rule.FixSafety,
 		Title: rule.Title, Description: rule.Description, Fix: rule.Fix,
 		Line: line, Column: column, Detail: detail, Sources: rule.Sources, Edits: edits, SourceSpan: &span,
 	}

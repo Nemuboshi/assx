@@ -57,7 +57,7 @@ func compatibilityDiagnostics(findings []semantic.CompatibilityFinding, location
 		line, column := location(finding.Source)
 		out = append(out, Diagnostic{
 			Condition: condition, Scenario: finding.Dimension,
-			Severity: rule.Severity, Title: rule.Title, Description: rule.Description,
+			Title: rule.Title, Description: rule.Description,
 			Fix: rule.Fix, Line: line, Column: column, Tag: finding.Left.Resolution.Name,
 			Field: finding.Dimension, Detail: string(finding.Status) + ": " + finding.Detail,
 			Renderers:  compatibilityObservations(finding),

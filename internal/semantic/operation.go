@@ -56,56 +56,33 @@ func (m *evaluator) policyFor(tag renderer.Tag) (spec.TagSpec, bool) {
 func buildProgram(tree ass.ConcreteDialogue) *program {
 	source := tree.Source
 	built := &program{}
-	type pending struct {
-		expr      ass.ConcreteExpression
-		parent    int
-		nested    bool
-		hasParent bool
-	}
-	for _, node := range tree.Nodes {
+	for i := range tree.Nodes {
+		node := tree.Nodes[i]
 		if node.Block == nil {
 			if node.Raw != "" {
 				built.tokens = append(built.tokens, semanticToken{text: node.Raw, start: node.Span.Start})
 			}
 			continue
 		}
-		for _, item := range node.Block.Items {
-			if item.Expression == nil {
-				continue
+		subtree := ass.ConcreteDialogue{Source: source, Nodes: tree.Nodes[i : i+1]}
+		ass.WalkConcreteTree(subtree, func(current ass.ConcreteExpression, nested bool, parentStart int) (bool, bool) {
+			tag := renderer.Tag{
+				Start: current.Span.Start, End: current.Span.End,
+				Column: current.HeadSpan.Start + 1,
+				Paren:  current.Parenthesized, InTransition: nested,
 			}
-			stack := []pending{{expr: *item.Expression, parent: -1, nested: false}}
-			for len(stack) != 0 {
-				last := len(stack) - 1
-				current := stack[last]
-				stack = stack[:last]
-				tag := renderer.Tag{
-					Start: current.expr.Span.Start, End: current.expr.Span.End,
-					Column: current.expr.HeadSpan.Start + 1,
-					Paren:  current.expr.Parenthesized, InTransition: current.nested,
-				}
-				if length := current.expr.SlashSpan.End - current.expr.SlashSpan.Start; length > 1 {
-					tag.RepeatedSlashes = length - 1
-				}
-				built.tokens = append(built.tokens, semanticToken{tag: tag, hasTag: true})
-				if current.hasParent {
-					if built.children == nil {
-						built.children = make(map[int][]int)
-					}
-					built.children[current.parent] = append(built.children[current.parent], tag.Start)
-				}
-				if strings.TrimSpace(current.expr.Head) != "t" || !current.expr.Parenthesized {
-					continue
-				}
-				components := current.expr.Components(source)
-				for i := len(components) - 1; i >= 0; i-- {
-					for j := len(components[i].Items) - 1; j >= 0; j-- {
-						if child := components[i].Items[j].Expression; child != nil {
-							stack = append(stack, pending{expr: *child, parent: tag.Start, nested: true, hasParent: true})
-						}
-					}
-				}
+			if length := current.SlashSpan.End - current.SlashSpan.Start; length > 1 {
+				tag.RepeatedSlashes = length - 1
 			}
-		}
+			built.tokens = append(built.tokens, semanticToken{tag: tag, hasTag: true})
+			if parentStart >= 0 {
+				if built.children == nil {
+					built.children = make(map[int][]int)
+				}
+				built.children[parentStart] = append(built.children[parentStart], tag.Start)
+			}
+			return strings.TrimSpace(current.Head) == "t" && current.Parenthesized, false
+		})
 	}
 	return built
 }
@@ -135,65 +112,37 @@ func resolveOperations(tree ass.ConcreteDialogue, profile renderer.Profile, coll
 	if collectEntries {
 		out = make([]resolvedEntry, 0, operationCount)
 	}
-	type pending struct {
-		expr   ass.ConcreteExpression
-		nested bool
-	}
-	for _, node := range tree.Nodes {
-		if node.Block == nil {
-			continue
+	ass.WalkConcreteTree(tree, func(current ass.ConcreteExpression, nested bool, _ int) (bool, bool) {
+		result := profile.Resolve(current, source)
+		name := result.Name
+		if name == "" {
+			name = strings.TrimSpace(result.Head)
 		}
-		for _, item := range node.Block.Items {
-			if item.Expression == nil {
-				continue
-			}
-			stack := []pending{{expr: *item.Expression}}
-			for len(stack) != 0 {
-				last := len(stack) - 1
-				current := stack[last]
-				stack = stack[:last]
-				result := profile.Resolve(current.expr, source)
-				name := result.Name
-				if name == "" {
-					name = strings.TrimSpace(result.Head)
-				}
-				tag := renderer.Tag{
-					Name: name, Raw: result.Raw, Start: result.Source.Start,
-					End: result.Source.End, SlashStart: current.expr.SlashSpan.Start,
-					Column: current.expr.HeadSpan.Start + 1,
-					Paren:  current.expr.Parenthesized, InTransition: current.nested,
-				}
-				if len(result.Args) > 0 {
-					tag.Args = make([]string, 0, len(result.Args))
-				}
-				if length := current.expr.SlashSpan.End - current.expr.SlashSpan.Start; length > 1 {
-					tag.RepeatedSlashes = length - 1
-				}
-				for _, arg := range result.Args {
-					tag.Args = append(tag.Args, renderer.TrimArgumentSpace(arg.Raw))
-				}
-				operations[tag.Start] = resolvedOperation{
-					tag: tag, policy: result.Policy, known: result.HasPolicy,
-					match: result.Status, signature: result.Signature,
-					shadowed: result.Shadowed, citation: result.Citation,
-					unclosed: current.expr.Parenthesized && !current.expr.Closed(),
-				}
-				if collectEntries {
-					out = append(out, resolvedEntry{result: result, nested: current.nested})
-				}
-				if strings.TrimSpace(current.expr.Head) != "t" || !current.expr.Parenthesized {
-					continue
-				}
-				components := current.expr.Components(source)
-				for i := len(components) - 1; i >= 0; i-- {
-					for j := len(components[i].Items) - 1; j >= 0; j-- {
-						if child := components[i].Items[j].Expression; child != nil {
-							stack = append(stack, pending{expr: *child, nested: true})
-						}
-					}
-				}
-			}
+		tag := renderer.Tag{
+			Name: name, Raw: result.Raw, Start: result.Source.Start,
+			End: result.Source.End, SlashStart: current.SlashSpan.Start,
+			Column: current.HeadSpan.Start + 1,
+			Paren:  current.Parenthesized, InTransition: nested,
 		}
-	}
+		if len(result.Args) > 0 {
+			tag.Args = make([]string, 0, len(result.Args))
+		}
+		if length := current.SlashSpan.End - current.SlashSpan.Start; length > 1 {
+			tag.RepeatedSlashes = length - 1
+		}
+		for _, arg := range result.Args {
+			tag.Args = append(tag.Args, renderer.TrimArgumentSpace(arg.Raw))
+		}
+		operations[tag.Start] = resolvedOperation{
+			tag: tag, policy: result.Policy, known: result.HasPolicy,
+			match: result.Status, signature: result.Signature,
+			shadowed: result.Shadowed, citation: result.Citation,
+			unclosed: current.Parenthesized && !current.Closed(),
+		}
+		if collectEntries {
+			out = append(out, resolvedEntry{result: result, nested: nested})
+		}
+		return strings.TrimSpace(current.Head) == "t" && current.Parenthesized, false
+	})
 	return operations, out
 }

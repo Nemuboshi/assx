@@ -9,7 +9,7 @@ import (
 )
 
 func parseAnalysisTargets(rendererNames string) (lint.AnalysisTargets, error) {
-	kinds := make([]renderer.Kind, 0, 3)
+	profiles := make([]renderer.Profile, 0, 3)
 	seen := make(map[renderer.Kind]bool, 3)
 	for _, name := range strings.Split(rendererNames, ",") {
 		name = strings.TrimSpace(name)
@@ -24,29 +24,13 @@ func parseAnalysisTargets(rendererNames string) (lint.AnalysisTargets, error) {
 			continue
 		}
 		seen[kind] = true
-		kinds = append(kinds, kind)
-	}
-	primary, err := renderer.New(kinds[0])
-	if err != nil {
-		return lint.AnalysisTargets{}, err
-	}
-	targets := lint.AnalysisTargets{Primary: primary}
-	for _, kind := range kinds[1:] {
-		profile, err := renderer.Standard(kind)
+		profile, err := renderer.New(kind)
 		if err != nil {
 			return lint.AnalysisTargets{}, err
 		}
-		targets.Compatibility = append(targets.Compatibility, profile)
+		profiles = append(profiles, profile)
 	}
-	// Sort the comparison set and drop the primary from it.
-	profiles := targets.Profiles()
-	targets.Compatibility = nil
-	for _, profile := range profiles {
-		if profile != primary {
-			targets.Compatibility = append(targets.Compatibility, profile)
-		}
-	}
-	return targets, nil
+	return lint.NewAnalysisTargets(profiles), nil
 }
 
 func parseRenderer(name string) (renderer.Kind, error) {

@@ -48,7 +48,7 @@ func analyzeKeywords(doc renderer.Document) []Diagnostic {
 			if strings.EqualFold(canonical, prefix) && canonical != prefix {
 				rule := ruleFor(IssueKeywordCase)
 				diagnostics = append(diagnostics, Diagnostic{
-					Condition: rule.Condition, Severity: rule.Severity, Title: rule.Title, Description: rule.Description,
+					Condition: rule.Condition, Title: rule.Title, Description: rule.Description,
 					Fix: rule.Fix, Line: raw.Line, Column: len(raw.Content) - len(trimmed) + 1,
 					Field:      canonical,
 					Detail:     fmt.Sprintf("libass only accepts the exact keyword %q; the %q spelling here is honored by VSFilter but dropped by libass.", keyword, prefix+":"),

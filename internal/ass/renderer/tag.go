@@ -12,7 +12,6 @@ type Tag struct {
 	InTransition    bool     `json:"-"`
 	RepeatedSlashes int      `json:"-"`
 	SlashStart      int      `json:"-"`
-	Children        []Tag    `json:"-"`
 	Raw             string   `json:"-"`
 }
 

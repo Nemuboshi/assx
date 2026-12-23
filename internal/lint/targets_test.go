@@ -107,6 +107,23 @@ func TestTargetNormalizationIsDeterministic(t *testing.T) {
 	}
 }
 
+func TestNewAnalysisTargetsKeepsPrimaryOutOfSortedCompatibility(t *testing.T) {
+	libass, _ := renderer.Standard(renderer.Libass)
+	xy, _ := renderer.Standard(renderer.XYVSFilter)
+	mod, _ := renderer.Standard(renderer.VSFilterMod)
+	only := NewAnalysisTargets([]renderer.Profile{libass})
+	if only.Primary != libass || only.Compatibility == nil || len(only.Compatibility) != 0 {
+		t.Fatalf("libass-only targets = %#v", only)
+	}
+	targets := NewAnalysisTargets([]renderer.Profile{mod, xy, libass, xy, mod})
+	if targets.Primary != mod || !slices.Equal(targets.Compatibility, []renderer.Profile{libass, xy}) {
+		t.Fatalf("ordered targets = %#v", targets)
+	}
+	if empty := NewAnalysisTargets(nil); empty.Compatibility == nil || len(empty.Compatibility) != 0 {
+		t.Fatalf("empty targets = %#v", empty)
+	}
+}
+
 func TestSafeFixRejectsChangedSourceWithRequestedPolicy(t *testing.T) {
 	libass, _ := renderer.Standard(renderer.Libass)
 	targets := AnalysisTargets{Primary: libass}

@@ -115,7 +115,7 @@ func proveSafeFixesBatchContext(ctx context.Context, doc renderer.Document, diag
 	// only above maxUncappedDialogues and matches the fallback attempt budget.
 	if len(doc.Dialogues) > maxUncappedDialogues && len(candidates) > maxProofCandidates {
 		for _, index := range candidates[maxProofCandidates:] {
-			revokeProofCandidate(diagnostics, index)
+			diagnostics[index].RevokeFix()
 		}
 		candidates = candidates[:maxProofCandidates]
 		selected = selected[:0]
@@ -133,7 +133,7 @@ func proveSafeFixesBatchContext(ctx context.Context, doc renderer.Document, diag
 	}
 	candidates, selected, dropped := dialogueProofPrefilter(batch, diagnostics, candidates, selected)
 	for _, index := range dropped {
-		revokeProofCandidate(diagnostics, index)
+		diagnostics[index].RevokeFix()
 	}
 	if len(candidates) == 0 {
 		return diagnostics, nil
@@ -179,10 +179,7 @@ func proveSafeFixesBatchContext(ctx context.Context, doc renderer.Document, diag
 	}
 	for _, index := range candidates {
 		if diagnostics[index].FixProof == nil && diagnostics[index].FixProofRef == 0 {
-			diagnostics[index].FixSafety = ""
-			diagnostics[index].Edits = nil
-			diagnostics[index].FixProof = nil
-			diagnostics[index].FixProofRef = 0
+			diagnostics[index].RevokeFix()
 		}
 	}
 	return diagnostics, nil
@@ -248,13 +245,7 @@ func isEmptyOverrideEdit(doc renderer.Document, edit TextEdit) bool {
 }
 
 func supportedProofRule(id string) bool {
-	switch id {
-	case IssueNoEffect, IssueRepeatedSlash, IssueStyleInteger, IssueRedundantStyleOverrides,
-		IssueRepeatedOpenBrace, IssueEmptyOverrideBlock:
-		return true
-	default:
-		return false
-	}
+	return ruleFor(id).FixSafety == SafeFix
 }
 
 func proofDocument(source string, edits []FixEditProof) renderer.Document {
@@ -442,10 +433,15 @@ func affectedDialogues(doc renderer.Document, edits []FixEditProof, byDialogue m
 	return out
 }
 
+var dialogueRemovalRules = map[string]bool{
+	IssueNoEffect:                true,
+	IssueRedundantStyleOverrides: true,
+}
+
 func removedRanges(dialogue renderer.Dialogue, edits []FixEditProof) []ass.ConcreteSpan {
 	var out []ass.ConcreteSpan
 	for _, candidate := range edits {
-		if candidate.Condition != IssueNoEffect && candidate.Condition != IssueRedundantStyleOverrides {
+		if !dialogueRemovalRules[candidate.Condition] {
 			continue
 		}
 		start := max(candidate.Edit.Start-dialogue.TextStart, 0)

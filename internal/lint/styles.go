@@ -139,7 +139,7 @@ func styleColourMalformed(value string) bool {
 func styleDiagnostic(id string, field renderer.StyleField, name, replacement string) Diagnostic {
 	rule := ruleFor(id)
 	diagnostic := Diagnostic{
-		Condition: rule.Condition, Severity: rule.Severity, FixSafety: rule.FixSafety,
+		Condition: rule.Condition, FixSafety: rule.FixSafety,
 		Title: rule.Title, Description: rule.Description, Fix: rule.Fix,
 		Line: field.Line, Column: field.ValueColumn, Field: name, Sources: rule.Sources,
 		SourceSpan: &ass.ConcreteSpan{Start: field.ValueStart, End: field.ValueEnd},

@@ -28,6 +28,15 @@ type RecordLayout struct {
 // SSA/v4++ and malformed framing remain unresolved until explicitly modeled.
 func (p Profile) ResolveDocumentLayouts(tree ass.ConcreteDocument) []RecordLayout {
 	cursor := documentCursor{styleFormat: slices.Clone(assStyleColumns), eventFormat: slices.Clone(assEventColumns)}
+	rules := recordPartitionRules{
+		format:            recordFormatIgnored,
+		aliasActor:        false,
+		requireScriptType: true,
+	}
+	if p.kind == Libass {
+		rules.format = recordFormatExact
+		rules.aliasActor = true
+	}
 	var out []RecordLayout
 	for _, line := range tree.Lines {
 		if line.Header != nil {
@@ -42,12 +51,12 @@ func (p Profile) ResolveDocumentLayouts(tree ass.ConcreteDocument) []RecordLayou
 		if key == "scripttype" && (p.kind != Libass || cursor.Section() == "script info" && exact == "ScriptType") {
 			cursor.scriptASS = strings.EqualFold(strings.TrimSpace(record.Body), "v4.00+")
 		}
-		if key == "format" && p.kind == Libass && exact == "Format" {
+		if rules.acceptsFormat(key, exact) {
 			switch cursor.Section() {
 			case "events":
-				cursor.setEventFormat(record.Body, true)
+				rules.applyEventFormat(&cursor, record.Body)
 			case "v4+ styles":
-				cursor.setStyleFormat(record.Body, true)
+				rules.applyStyleFormat(&cursor, record.Body)
 			}
 		}
 		if key != "dialogue" && key != "style" {
@@ -58,7 +67,7 @@ func (p Profile) ResolveDocumentLayouts(tree ass.ConcreteDocument) []RecordLayou
 		tail := -1
 		if key == "dialogue" {
 			columns = cursor.eventFormat
-			known = cursor.Section() == "events" && cursor.scriptASS
+			known = rules.dialogueKnown(cursor.Section(), cursor.scriptASS)
 			tail = slices.Index(columns, "text")
 		}
 		// libass requires the exact record keyword; case-insensitive VSFilter

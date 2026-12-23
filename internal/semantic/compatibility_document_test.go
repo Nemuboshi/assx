@@ -2,6 +2,7 @@ package semantic
 
 import (
 	"assx/internal/ass"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -106,5 +107,49 @@ func TestDocumentCompatibilityDifferentTextIsNotComparable(t *testing.T) {
 	}
 	if !layout {
 		t.Fatalf("missing not-comparable layout finding: %#v", findings)
+	}
+}
+
+func TestDocumentCompatibilityShiftsCachedDetailSpans(t *testing.T) {
+	const tag = `{\pos(1,2)}A`
+	source := "[Script Info]\nScriptType: v4.00+\n[Events]\n" +
+		"Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n" +
+		"Dialogue: 0,0:00:00.00,0:00:01.00,Default,,0,0,0,," + tag + "\n" +
+		"Dialogue: 0,0:00:00.00,0:00:01.00,Default,,0,0,0,," + tag + "\n"
+	var starts []int
+	for at := 0; ; {
+		index := strings.Index(source[at:], tag)
+		if index < 0 {
+			break
+		}
+		starts = append(starts, at+index)
+		at += index + len(tag)
+	}
+	if len(starts) != 2 {
+		t.Fatalf("found %d dialogue texts, want 2", len(starts))
+	}
+	args, ownership := make(map[int]bool), make(map[int]bool)
+	for _, finding := range CompareDocument(ass.ParseConcreteDocument(source), nil) {
+		for _, start := range starts {
+			switch {
+			case finding.Dimension == "arguments" && finding.Source.Start == start+1:
+				want := fmt.Sprintf(`"1" at [%d,%d), "2" at [%d,%d)`, start+6, start+7, start+8, start+9)
+				if !strings.Contains(finding.Detail, want) {
+					t.Fatalf("arguments detail did not shift to occurrence %d: %q", start, finding.Detail)
+				}
+				args[start] = true
+			case finding.Dimension == "ownership" && finding.Source.Start == start+1:
+				want := fmt.Sprintf("position=[%d,%d)", start+1, start+10)
+				if !strings.Contains(finding.Detail, want) {
+					t.Fatalf("ownership detail did not shift to occurrence %d: %q", start, finding.Detail)
+				}
+				ownership[start] = true
+			}
+		}
+	}
+	for _, start := range starts {
+		if !args[start] || !ownership[start] {
+			t.Fatalf("missing shifted findings for occurrence %d", start)
+		}
 	}
 }

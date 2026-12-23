@@ -43,8 +43,8 @@ type compactTag struct {
 	paren         bool
 	inTransition  bool
 	extraSlashes  int
-	match         string
-	signature     string
+	match         renderer.MatchStatus
+	signature     renderer.SignatureStatus
 	citation      string
 	policy        string
 	slots         []string
@@ -82,7 +82,7 @@ func observeCompactDialogue(tree ass.ConcreteDialogue, profile renderer.Profile,
 					name: event.Tag.Name, raw: event.Tag.Raw, args: slices.Clone(event.Tag.Args),
 					paren: event.Tag.Paren, inTransition: event.Tag.InTransition,
 					extraSlashes: event.Tag.RepeatedSlashes,
-					match:        matchName(event.Match), signature: signatureName(event.Signature),
+					match:        event.Match, signature: event.Signature,
 					citation: event.Citation, policy: behaviorName(event.Policy),
 					slots: slices.Clone(event.Slots), before: event.Before, after: event.After,
 					applied: event.Applied, known: event.Known, ignored: event.Ignored,
@@ -267,8 +267,8 @@ func materializeCompactStep(step compactStep) ProofStep {
 	out.Parenthesized = tag.paren
 	out.InTransition = tag.inTransition
 	out.ExtraSlashes = tag.extraSlashes
-	out.Match = tag.match
-	out.Signature = tag.signature
+	out.Match = matchName(tag.match)
+	out.Signature = signatureName(tag.signature)
 	out.Citation = tag.citation
 	out.Policy = tag.policy
 	out.Slots = tag.slots
@@ -298,15 +298,15 @@ func compactUncertainty(step compactStep) string {
 	if tag.barrier {
 		return "a semantic barrier affects the proof"
 	}
-	knownRejectedForm := tag.uncertainty == UncertaintyMalformed && tag.ignored && tag.signature == "rejected"
+	knownRejectedForm := tag.uncertainty == UncertaintyMalformed && tag.ignored && tag.signature == renderer.SignatureRejected
 	if tag.uncertainty != UncertaintyNone && !knownRejectedForm {
 		return "a semantic uncertainty affects the proof"
 	}
-	if tag.match != "matched" {
+	if tag.match != renderer.Matched {
 		return "a command does not resolve as a verified match"
 	}
-	rejectedSignature := tag.ignored && tag.signature == "rejected"
-	if tag.signature != "verified" && !rejectedSignature {
+	rejectedSignature := tag.ignored && tag.signature == renderer.SignatureRejected
+	if tag.signature != renderer.SignatureVerified && !rejectedSignature {
 		return "a command signature is not verified"
 	}
 	if tag.citation == "" {

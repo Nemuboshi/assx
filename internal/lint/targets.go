@@ -32,6 +32,24 @@ func DefaultAnalysisTargets() AnalysisTargets {
 	return AnalysisTargets{Primary: libass, Compatibility: []renderer.Profile{xy}}
 }
 
+// NewAnalysisTargets selects the first profile as primary and sorts the unique remainder.
+func NewAnalysisTargets(profiles []renderer.Profile) AnalysisTargets {
+	targets := AnalysisTargets{Compatibility: []renderer.Profile{}}
+	if len(profiles) == 0 {
+		return targets
+	}
+	targets.Primary = profiles[0]
+	for _, profile := range profiles[1:] {
+		if profile != targets.Primary && !slices.Contains(targets.Compatibility, profile) {
+			targets.Compatibility = append(targets.Compatibility, profile)
+		}
+	}
+	slices.SortFunc(targets.Compatibility, func(a, b renderer.Profile) int {
+		return cmp.Compare(a.Kind(), b.Kind())
+	})
+	return targets
+}
+
 // ProfileScope names the renderer. The pinned revision is internal.
 func ProfileScope(profile renderer.Profile) string {
 	return profile.Kind().String()

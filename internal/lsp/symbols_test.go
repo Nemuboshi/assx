@@ -129,3 +129,52 @@ func TestDocumentSymbolsHaveGlobalLimit(t *testing.T) {
 		t.Fatalf("unbounded symbols: sections=%d, children=%d, err=%v", len(symbols), len(symbols[0].Children), err)
 	}
 }
+
+func TestSymbolIndexReusedWithinVersionAndSettingsGeneration(t *testing.T) {
+	const uri = "file:///reuse.ass"
+	text := "[V4+ Styles]\nFormat: Name, Fontname, Fontsize\nStyle: Star,Arial,20\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:00.00,0:00:01.00,Star,,0,0,0,,x\n"
+	var server Server
+	if err := server.documents.Open(uri, 1, text); err != nil {
+		t.Fatal(err)
+	}
+	request, err := json.Marshal(map[string]any{"textDocument": map[string]string{"uri": uri}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	symbols, err := server.documentSymbols(t.Context(), jsontext.Value(request))
+	if err != nil || len(symbols) == 0 {
+		t.Fatalf("first symbols = %+v, %v", symbols, err)
+	}
+	first := server.states[uri]
+	if first == nil || first.index == nil {
+		t.Fatal("symbol index was not cached")
+	}
+	if _, err := server.documentSymbols(t.Context(), jsontext.Value(request)); err != nil {
+		t.Fatal(err)
+	}
+	if second := server.states[uri]; second != first || second.index != first.index {
+		t.Fatal("symbol index was rebuilt for the same version and settings generation")
+	}
+	configured, err := parseSettings(jsontext.Value(`{"assx":{"renderers":["xy-vsfilter"]}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	server.settings = configured
+	server.settingsGeneration++
+	if _, err := server.documentSymbols(t.Context(), jsontext.Value(request)); err != nil {
+		t.Fatal(err)
+	}
+	afterSettings := server.states[uri]
+	if afterSettings == first || afterSettings.index == first.index || afterSettings.view.Profile != configured.Options.Targets.Primary {
+		t.Fatal("settings generation change kept the old view or symbol index")
+	}
+	if err := server.documents.Change(uri, 2, []Change{{Text: text + "\n"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := server.documentSymbols(t.Context(), jsontext.Value(request)); err != nil {
+		t.Fatal(err)
+	}
+	if afterVersion := server.states[uri]; afterVersion == afterSettings || afterVersion.index == afterSettings.index {
+		t.Fatal("document version change kept the old symbol index")
+	}
+}

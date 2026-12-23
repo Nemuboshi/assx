@@ -29,7 +29,7 @@ func prefilterDialogueProofs(batch *proofBatch, diagnostics []Diagnostic, candid
 	groups := make(map[int][]int)
 	for position, index := range candidates {
 		diagnostic := diagnostics[index]
-		if diagnostic.Condition != IssueNoEffect && diagnostic.Condition != IssueRedundantStyleOverrides {
+		if !dialogueRemovalRules[diagnostic.Condition] {
 			keep[position] = true
 			continue
 		}
@@ -126,11 +126,4 @@ func dialogueProofPasses(batch *proofBatch, dialogueIndex int, edits []FixEditPr
 		}
 	}
 	return true
-}
-
-func revokeProofCandidate(diagnostics []Diagnostic, index int) {
-	diagnostics[index].FixSafety = ""
-	diagnostics[index].Edits = nil
-	diagnostics[index].FixProof = nil
-	diagnostics[index].FixProofRef = 0
 }

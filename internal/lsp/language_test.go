@@ -231,3 +231,36 @@ func TestHoverDescribesUniqueStyleReferenceAndKnownScriptField(t *testing.T) {
 		}
 	}
 }
+
+func TestVSFilterModPrimaryReadsProjectedTextSpan(t *testing.T) {
+	const uri = "file:///mod-span.ass"
+	text := "[Script Info]\nScriptType: v4.00+\n[Events]\n" +
+		"Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Foo, Text\n" +
+		"Dialogue: 0,0:00:00.00,0:00:00.10,Default,,0,0,0,,{\\k5}foo,{\\k10}Text\n"
+	configured, err := parseSettings(jsontext.Value(`{"assx":{"renderers":["vsfiltermod"]}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var modServer Server
+	modServer.settings = configured
+	if err := modServer.documents.Open(uri, 1, text); err != nil {
+		t.Fatal(err)
+	}
+	doc := modServer.documents.items[uri]
+	position, err := doc.index.Position(strings.Index(text, `\k5`) + 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hover, err := modServer.hover(t.Context(), languageParams(t, uri, position))
+	if err != nil || hover == nil || !strings.Contains(hover.Contents.Value, `VSFilterMod: \k -`) {
+		t.Fatalf("vsfiltermod hover = %+v, %v", hover, err)
+	}
+	var libassServer Server
+	if err := libassServer.documents.Open(uri, 1, text); err != nil {
+		t.Fatal(err)
+	}
+	hover, err = libassServer.hover(t.Context(), languageParams(t, uri, position))
+	if err != nil || hover != nil {
+		t.Fatalf("libass hover = %+v, %v", hover, err)
+	}
+}

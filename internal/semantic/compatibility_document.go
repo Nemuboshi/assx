@@ -2,10 +2,8 @@ package semantic
 
 import (
 	"fmt"
-	"regexp"
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 
 	"assx/internal/ass"
@@ -92,7 +90,14 @@ func CompareDocumentInMode(tree ass.ConcreteDocument, profiles []renderer.Profil
 				left, right := &Interpretation{Profile: unique[i], Present: a.Known}, &Interpretation{Profile: unique[j], Present: b.Known}
 				// Lint emits no equivalent layout observation; skip its detail string too.
 				if !mode.LintOnly || status != CompatibilityEquivalent {
-					out = append(out, CompatibilityFinding{Source: span, Dimension: "document/" + a.Kind + "-layout", Status: status, Left: left, Right: right, Detail: fmt.Sprintf("%s: %s; %s: %s.", unique[i].Kind(), layoutDescription(a), unique[j].Kind(), layoutDescription(b)), Citations: []string{a.Citation, b.Citation}})
+					var detail detailBuilder
+					fmt.Fprintf(&detail.Builder, "%s: ", unique[i].Kind())
+					writeLayoutDescription(&detail, a)
+					fmt.Fprintf(&detail.Builder, "; %s: ", unique[j].Kind())
+					writeLayoutDescription(&detail, b)
+					detail.WriteString(".")
+					rendered := detail.finish()
+					out = append(out, CompatibilityFinding{Source: span, Dimension: "document/" + a.Kind + "-layout", Status: status, Left: left, Right: right, Detail: rendered.rendered, Citations: []string{a.Citation, b.Citation}, detail: rendered})
 				}
 				out = append(out, compareStyleBorders(a, b, left, right)...)
 			}
@@ -170,24 +175,15 @@ func compareDocumentDialogue(left, right renderer.Profile, leftStyles, rightStyl
 func shiftFinding(finding CompatibilityFinding, offset int) CompatibilityFinding {
 	finding.Source.Start += offset
 	finding.Source.End += offset
-	finding.Detail = shiftDetail(finding.Detail, offset)
+	// A finding built without recorded spans keeps its Detail; re-rendering
+	// it from an empty structured detail would blank the text.
+	if len(finding.detail.spans) != 0 {
+		finding.detail = finding.detail.shifted(offset)
+		finding.Detail = finding.detail.String()
+	}
 	finding.Left = shiftInterpretation(finding.Left, offset)
 	finding.Right = shiftInterpretation(finding.Right, offset)
 	return finding
-}
-
-var detailSpanPattern = regexp.MustCompile(`\[(\d+),(\d+)\)`)
-
-// shiftDetail rewrites the absolute byte spans embedded in a comparison
-// detail. The cached comparison runs at offset zero, so every reported span
-// needs the occurrence offset before it reaches a diagnostic.
-func shiftDetail(detail string, offset int) string {
-	return detailSpanPattern.ReplaceAllStringFunc(detail, func(match string) string {
-		parts := detailSpanPattern.FindStringSubmatch(match)
-		start, _ := strconv.Atoi(parts[1])
-		end, _ := strconv.Atoi(parts[2])
-		return fmt.Sprintf("[%d,%d)", start+offset, end+offset)
-	})
 }
 
 func shiftInterpretation(interpretation *Interpretation, offset int) *Interpretation {
@@ -243,14 +239,19 @@ func layoutValue(row renderer.RecordLayout, name string) string {
 	return strings.TrimSpace(row.Cells[index].Raw)
 }
 
-func layoutDescription(row renderer.RecordLayout) string {
+func writeLayoutDescription(detail *detailBuilder, row renderer.RecordLayout) {
 	if !row.Known {
-		return "unresolved record dialect or framing"
+		detail.WriteString("unresolved record dialect or framing")
+		return
 	}
-	parts := make([]string, 0, len(row.Columns))
 	for i, column := range row.Columns {
+		if i > 0 {
+			detail.WriteString(", ")
+		}
 		cell := row.Cells[i]
-		parts = append(parts, fmt.Sprintf("%s=%q at [%d,%d)", column, cell.Raw, cell.Span.Start, cell.Span.End))
+		detail.WriteString(column)
+		detail.WriteString("=")
+		fmt.Fprintf(&detail.Builder, "%q at ", cell.Raw)
+		detail.span(cell.Span)
 	}
-	return strings.Join(parts, ", ")
 }

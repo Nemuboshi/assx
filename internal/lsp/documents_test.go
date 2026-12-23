@@ -3,6 +3,7 @@ package lsp
 import (
 	"testing"
 
+	"assx/internal/ass/renderer"
 	"assx/internal/sourcepos"
 )
 
@@ -16,8 +17,9 @@ func TestDocumentsRefreshParsedSnapshotAndIndex(t *testing.T) {
 		t.Fatal(err)
 	}
 	current := store.items[uri]
-	if len(current.view.Dialogues) != 1 || current.view.Dialogues[0].Text != "new😀" {
-		t.Fatalf("parsed snapshot does not match version 2: %+v", current.view.Dialogues)
+	view := renderer.DefaultDocument(current.parsed)
+	if len(view.Dialogues) != 1 || view.Dialogues[0].Text != "new😀" {
+		t.Fatalf("parsed snapshot does not match version 2: %+v", view.Dialogues)
 	}
 	position, err := current.index.Position(len(current.text))
 	if err != nil || position.Line != 2 || position.Character != 45 {

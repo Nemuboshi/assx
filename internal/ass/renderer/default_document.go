@@ -22,6 +22,11 @@ func DefaultDocument(source ass.Parsed) Document {
 func documentFromConcrete(tree ass.ConcreteDocument) Document {
 	text := tree.Source
 	doc := Document{Text: text, Headers: map[string]HeaderField{}, Newline: lineTerminator(text)}
+	rules := recordPartitionRules{
+		format:            recordFormatAnyCase,
+		aliasActor:        false,
+		requireScriptType: false,
+	}
 	var cursor documentCursor
 	for i := range tree.Lines {
 		line := tree.Lines[i]
@@ -37,7 +42,7 @@ func documentFromConcrete(tree ass.ConcreteDocument) Document {
 			}
 			continue
 		}
-		key, _, ok := recordKey(line)
+		key, exact, ok := recordKey(line)
 		if !ok {
 			continue
 		}
@@ -56,8 +61,8 @@ func documentFromConcrete(tree ass.ConcreteDocument) Document {
 				}
 			}
 		case ass.IsStyleSection(cursor.Section()):
-			if key == "format" {
-				cursor.setStyleFormat(record.Body, false)
+			if rules.acceptsFormat(key, exact) {
+				rules.applyStyleFormat(&cursor, record.Body)
 				continue
 			}
 			if key != "style" {
@@ -66,12 +71,12 @@ func documentFromConcrete(tree ass.ConcreteDocument) Document {
 			format := cursor.styleFormatOrDefault(defaultStyleFormat)
 			doc.StyleFields = append(doc.StyleFields, parseStyleFields(line.Content, line.Span.Start, line.Number, format)...)
 		case cursor.Section() == "events":
-			if key == "format" {
-				cursor.setEventFormat(record.Body, false)
+			if rules.acceptsFormat(key, exact) {
+				rules.applyEventFormat(&cursor, record.Body)
 				doc.EventFormat = cursor.eventFormat
 				continue
 			}
-			if key != "dialogue" {
+			if key != "dialogue" || !rules.dialogueKnown(cursor.Section(), cursor.scriptASS) {
 				continue
 			}
 			format := cursor.eventFormatOrDefault(standardEventFormat)

@@ -10,13 +10,19 @@ definitions and references, drawing syntax, karaoke timing, and compatibility.
 It returns a `Session`. There is no per-renderer entry and no single-dialogue
 entry. A single-profile `Discover` call supplies renderer-local observations.
 
-`Session` has five methods: `PrimaryView`, `Findings`, `ProveFixes`,
-`ApplyFixes`, and `ReleaseProofCache`. `Findings` returns pending diagnostics.
-Pending diagnostics have no edits and no fix safety. `ProveFixes` proves the
-selected fix candidates for the target set. `ApplyFixes` applies only the
-proved edits and checks the source and the target policy again.
+`Session` has six methods: `PrimaryView`, `Findings`, `ProveFixes`,
+`Diagnostics`, `ApplyFixes`, and `ReleaseProofCache`. `Findings` returns
+pending diagnostics. Pending diagnostics have no edits and no fix safety.
+`ProveFixes` proves the selected fix candidates for the target set.
+`Diagnostics` proves every candidate as one batch and returns the pending
+findings with each proved diagnostic in its report slot. `ApplyFixes` applies
+only the proved edits and checks the source and the target policy again.
 
 `Discover` accepts a primary profile and compatibility profiles.
+`lint.NewAnalysisTargets` builds that set from one priority-ordered profile
+list: the first profile is primary, and the sorted, duplicate-free remainder is
+the compatibility set. Its compatibility list is never nil, so an explicit
+single-renderer selection never reads as the default-target sentinel.
 VSFilter primaries project fixed ASS v4+ record slots, including when Format fields differ.
 Style and Dialogue rows form separate groups.
 A group projects only when every row has a known ASS v4+ layout.

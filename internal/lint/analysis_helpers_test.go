@@ -34,28 +34,12 @@ func discoverAndProveSession(source ass.Parsed, targets AnalysisTargets) ([]Diag
 	if err != nil {
 		return nil, 0, err
 	}
-	pending := session.Findings()
-	var handles []CandidateID
-	var ordinals []int
-	for i, finding := range pending {
-		if finding.HasFixCandidate {
-			handles = append(handles, finding.Candidate)
-			ordinals = append(ordinals, i)
-		}
-	}
-	proved, err := session.ProveFixes(ctx, handles)
+	out, err := session.Diagnostics(ctx)
 	if err != nil {
 		return nil, 0, err
 	}
 	session.ReleaseProofCache()
-	out := make([]Diagnostic, len(pending))
-	for i, finding := range pending {
-		out[i] = finding.Diagnostic
-	}
-	for i, diagnostic := range proved {
-		out[ordinals[i]] = diagnostic
-	}
-	return out, len(handles), nil
+	return out, len(session.candidates), nil
 }
 
 func analyzeTestSession(source ass.Parsed, targets AnalysisTargets) []Diagnostic {

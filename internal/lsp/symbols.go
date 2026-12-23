@@ -37,10 +37,14 @@ type symbolIndex struct {
 	symbols     []documentSymbol
 }
 
-func (server *Server) indexSymbols(doc document) symbolIndex {
+func (server *Server) indexSymbols(doc document, state *documentState) symbolIndex {
+	if state.index != nil {
+		return *state.index
+	}
+	view := state.view
 	index := symbolIndex{definitions: make(map[string][]ass.ConcreteSpan), symbols: []documentSymbol{}}
 	childrenByLine := make(map[int][]documentSymbol)
-	for _, field := range doc.view.StyleFields {
+	for _, field := range view.StyleFields {
 		if field.Name != "name" || field.Value == "" {
 			continue
 		}
@@ -50,7 +54,7 @@ func (server *Server) indexSymbols(doc document) symbolIndex {
 			childrenByLine[field.Line] = append(childrenByLine[field.Line], symbol)
 		}
 	}
-	for _, dialogue := range doc.view.Dialogues {
+	for _, dialogue := range view.Dialogues {
 		if field, ok := dialogue.Field("style"); ok {
 			name := semantic.DialogueStyleLookupName(field.Value)
 			start := field.Start + len(field.Value) - len(strings.TrimLeft(field.Value, " \t*"))
@@ -81,7 +85,7 @@ func (server *Server) indexSymbols(doc document) symbolIndex {
 		}
 	}
 	symbolCount := 0
-	for _, line := range ass.ParseConcreteDocument(doc.text).Lines {
+	for _, line := range doc.parsed.Concrete.Lines {
 		if line.Header != nil {
 			if symbolCount >= 1000 {
 				break
@@ -114,6 +118,7 @@ func (server *Server) indexSymbols(doc document) symbolIndex {
 	if len(index.symbols) > 0 {
 		index.symbols[len(index.symbols)-1].Range.End, _ = doc.index.Position(len(doc.text))
 	}
+	state.index = &index
 	return index
 }
 
@@ -141,7 +146,11 @@ func (server *Server) documentSymbols(ctx context.Context, raw jsontext.Value) (
 	if !ok || ass.RecognizeParsed(doc.parsed).Class == ass.Rejected {
 		return []documentSymbol{}, nil
 	}
-	return server.indexSymbols(doc).symbols, nil
+	state, err := server.stateFor(ctx, doc)
+	if err != nil {
+		return nil, err
+	}
+	return server.indexSymbols(doc, state).symbols, nil
 }
 
 func (server *Server) styleLocations(ctx context.Context, raw jsontext.Value, includeDefinitions bool) ([]location, error) {
@@ -166,7 +175,11 @@ func (server *Server) styleLocations(ctx context.Context, raw jsontext.Value, in
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	index := server.indexSymbols(doc)
+	state, err := server.stateFor(ctx, doc)
+	if err != nil {
+		return nil, err
+	}
+	index := server.indexSymbols(doc, state)
 	var name string
 	for candidate, spans := range index.definitions {
 		for _, span := range spans {

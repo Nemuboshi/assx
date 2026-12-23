@@ -42,7 +42,7 @@ type signatureHelpResult struct {
 	ActiveParameter int                    `json:"activeParameter"`
 }
 
-func (server *Server) commandAt(raw jsontext.Value) (document, commandLocation, bool, error) {
+func (server *Server) commandAt(ctx context.Context, raw jsontext.Value) (document, commandLocation, bool, error) {
 	var params struct {
 		TextDocument struct {
 			URI string `json:"uri"`
@@ -60,7 +60,11 @@ func (server *Server) commandAt(raw jsontext.Value) (document, commandLocation, 
 	if err != nil {
 		return document{}, commandLocation{}, false, err
 	}
-	for _, dialogue := range doc.view.Dialogues {
+	state, err := server.stateFor(ctx, doc)
+	if err != nil {
+		return document{}, commandLocation{}, false, err
+	}
+	for _, dialogue := range state.view.Dialogues {
 		if offset < dialogue.TextStart || offset >= dialogue.TextStart+len(dialogue.Text) {
 			continue
 		}
@@ -127,7 +131,7 @@ func signatureStatus(result renderer.Result) string {
 }
 
 func (server *Server) hover(ctx context.Context, raw jsontext.Value) (*hoverResult, error) {
-	doc, location, ok, err := server.commandAt(raw)
+	doc, location, ok, err := server.commandAt(ctx, raw)
 	if err != nil {
 		return nil, err
 	}
@@ -181,14 +185,18 @@ func (server *Server) fieldHover(ctx context.Context, doc document, raw jsontext
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	index := server.indexSymbols(doc)
+	state, err := server.stateFor(ctx, doc)
+	if err != nil {
+		return nil, err
+	}
+	index := server.indexSymbols(doc, state)
 	for _, use := range index.uses {
 		if offset >= use.span.Start && offset < use.span.End && len(index.definitions[use.name]) == 1 {
 			return plainHover(doc, use.span, "Style reference: "+use.name)
 		}
 	}
 	section := ""
-	for _, line := range ass.ParseConcreteDocument(doc.text).Lines {
+	for _, line := range doc.parsed.Concrete.Lines {
 		if line.Header != nil {
 			section = strings.ToLower(strings.TrimSpace(line.Header.RawName))
 		}
@@ -196,7 +204,7 @@ func (server *Server) fieldHover(ctx context.Context, doc document, raw jsontext
 			continue
 		}
 		key := strings.ToLower(strings.TrimSpace(line.Record.Key))
-		if _, known := doc.view.Headers[key]; known {
+		if _, known := state.view.Headers[key]; known {
 			return plainHover(doc, line.Record.KeySpan, "Script field: "+line.Record.Key)
 		}
 	}
@@ -215,7 +223,7 @@ func plainHover(doc document, span ass.ConcreteSpan, value string) (*hoverResult
 }
 
 func (server *Server) signatureHelp(ctx context.Context, raw jsontext.Value) (*signatureHelpResult, error) {
-	_, location, ok, err := server.commandAt(raw)
+	_, location, ok, err := server.commandAt(ctx, raw)
 	if err != nil || !ok {
 		return nil, err
 	}

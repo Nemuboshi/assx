@@ -8,6 +8,15 @@ import (
 	"assx/internal/ass/renderer"
 )
 
+func TestSupportedProofRulesMatchRegistrySafeFix(t *testing.T) {
+	for _, id := range conditions() {
+		want := rules[id].FixSafety == SafeFix
+		if got := supportedProofRule(id); got != want {
+			t.Errorf("supportedProofRule(%q) = %v, want %v", id, got, want)
+		}
+	}
+}
+
 func TestSafeFixProofCarriesEveryDefaultRenderer(t *testing.T) {
 	doc := parseFontOverrideText(`{\fs21\fs21}A`)
 	diagnostics := analyzeDocumentTest(doc)

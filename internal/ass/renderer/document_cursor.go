@@ -78,3 +78,43 @@ func recordKey(line ass.ConcreteLine) (key, exact string, ok bool) {
 	exact = strings.TrimLeft(line.Record.Key, " \t")
 	return key, exact, true
 }
+
+type recordFormatRule uint8
+
+const (
+	recordFormatAnyCase recordFormatRule = iota
+	recordFormatExact
+	recordFormatIgnored
+)
+
+type recordPartitionRules struct {
+	format            recordFormatRule
+	aliasActor        bool
+	requireScriptType bool
+}
+
+func (r recordPartitionRules) acceptsFormat(key, exact string) bool {
+	if key != "format" {
+		return false
+	}
+	switch r.format {
+	case recordFormatAnyCase:
+		return true
+	case recordFormatExact:
+		return exact == "Format"
+	default:
+		return false
+	}
+}
+
+func (r recordPartitionRules) applyStyleFormat(cursor *documentCursor, body string) {
+	cursor.setStyleFormat(body, r.aliasActor)
+}
+
+func (r recordPartitionRules) applyEventFormat(cursor *documentCursor, body string) {
+	cursor.setEventFormat(body, r.aliasActor)
+}
+
+func (r recordPartitionRules) dialogueKnown(section string, scriptASS bool) bool {
+	return section == "events" && (!r.requireScriptType || scriptASS)
+}

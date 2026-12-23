@@ -43,10 +43,7 @@ func stampPass(findings []Diagnostic, profile renderer.Profile, role Role) {
 		}}
 		if role != RolePrimary {
 			// Only the primary pass authorizes edits.
-			findings[i].FixSafety = ""
-			findings[i].Edits = nil
-			findings[i].FixProof = nil
-			findings[i].FixProofRef = 0
+			findings[i].RevokeFix()
 		}
 	}
 }

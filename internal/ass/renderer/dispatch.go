@@ -214,40 +214,11 @@ func balancedModifierGroup(raw string) bool {
 // nested transforms. The explicit stack avoids recursion on hostile input;
 // only a recognized transform enables walking its nested syntax.
 func (p Profile) WalkDialogue(tree ass.ConcreteDialogue, visit func(Result, bool) bool) {
-	type pending struct {
-		expr   ass.ConcreteExpression
-		nested bool
-	}
-	for _, node := range tree.Nodes {
-		if node.Block == nil {
-			continue
+	ass.WalkConcreteTree(tree, func(expression ass.ConcreteExpression, nested bool, _ int) (bool, bool) {
+		result := p.Resolve(expression, tree.Source)
+		if !visit(result, nested) {
+			return false, true
 		}
-		for _, item := range node.Block.Items {
-			if item.Expression == nil {
-				continue
-			}
-			stack := []pending{{expr: *item.Expression}}
-			for len(stack) > 0 {
-				last := len(stack) - 1
-				current := stack[last]
-				stack = stack[:last]
-				r := p.Resolve(current.expr, tree.Source)
-				if !visit(r, current.nested) {
-					return
-				}
-				if r.Status != Matched || r.Name != "t" || !current.expr.Parenthesized {
-					continue
-				}
-				components := current.expr.Components(tree.Source)
-				for i := len(components) - 1; i >= 0; i-- {
-					for j := len(components[i].Items) - 1; j >= 0; j-- {
-						child := components[i].Items[j].Expression
-						if child != nil {
-							stack = append(stack, pending{expr: *child, nested: true})
-						}
-					}
-				}
-			}
-		}
-	}
+		return result.Status == Matched && result.Name == "t" && expression.Parenthesized, false
+	})
 }

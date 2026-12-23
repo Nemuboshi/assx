@@ -27,28 +27,23 @@ var updateContracts = flag.Bool("update-contracts", false, "regenerate renderer 
 var reviewContracts = flag.Bool("review-contracts", false, "write candidate snapshots under .pi for correction review without changing goldens")
 
 type baselineTag struct {
-	Name       string        `json:"name"`
-	Raw        string        `json:"raw"`
-	Args       []string      `json:"args,omitempty"`
-	Start      int           `json:"start"`
-	End        int           `json:"end"`
-	Column     int           `json:"column"`
-	Paren      bool          `json:"paren,omitempty"`
-	Transition bool          `json:"transition,omitempty"`
-	Slashes    int           `json:"extra_slashes,omitempty"`
-	Children   []baselineTag `json:"children,omitempty"`
+	Name       string   `json:"name"`
+	Raw        string   `json:"raw"`
+	Args       []string `json:"args,omitempty"`
+	Start      int      `json:"start"`
+	End        int      `json:"end"`
+	Column     int      `json:"column"`
+	Paren      bool     `json:"paren,omitempty"`
+	Transition bool     `json:"transition,omitempty"`
+	Slashes    int      `json:"extra_slashes,omitempty"`
 }
 
 func snapshotTag(tag renderer.Tag) baselineTag {
-	out := baselineTag{
+	return baselineTag{
 		Name: tag.Name, Raw: tag.Raw, Args: tag.Args, Start: tag.Start, End: tag.End,
 		Column: tag.Column, Paren: tag.Paren, Transition: tag.InTransition,
 		Slashes: tag.RepeatedSlashes,
 	}
-	for _, child := range tag.Children {
-		out.Children = append(out.Children, snapshotTag(child))
-	}
-	return out
 }
 
 type baselineItem struct {

@@ -9,6 +9,8 @@ import (
 	"io"
 	"testing"
 
+	"assx/internal/analysis"
+	"assx/internal/ass"
 	"assx/internal/ass/renderer"
 	"assx/internal/lint"
 )
@@ -93,5 +95,48 @@ func TestSessionConfigurationRefreshesAllOpenDocuments(t *testing.T) {
 		if uris[i] != uri {
 			t.Fatalf("publish order = %v, want %v", uris, want)
 		}
+	}
+}
+
+func TestLibassOnlySettingsKeepComparisonScopeEmpty(t *testing.T) {
+	configured, err := parseSettings(jsontext.Value(`{"assx":{"renderers":["libass"]}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	targets := configured.Options.Targets
+	if targets.Primary.Kind() != renderer.Libass || targets.Compatibility == nil || len(targets.Compatibility) != 0 {
+		t.Fatalf("libass-only targets = %+v", targets)
+	}
+	text := "[Events]\nDialogue: 0,0:00:00.00,0:00:01.00,Default,,0,0,0,,{\\unknownTag}x\n"
+	snapshot, err := analysis.NewSnapshot("file:///libass-only.ass", text, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed := ass.ParseSource(text)
+	for _, tc := range []struct {
+		name    string
+		options analysis.Options
+		wantXY  bool
+	}{
+		{"default", analysis.Options{}, true},
+		{"libass only", configured.Options, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := analysis.Analyze(t.Context(), snapshot, parsed, tc.options)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var xyCompared bool
+			for _, finding := range result.Findings() {
+				for _, observation := range finding.Diagnostic.Renderers {
+					if observation.Renderer == renderer.XYVSFilter.String() && observation.Role == lint.RoleCompared {
+						xyCompared = true
+					}
+				}
+			}
+			if xyCompared != tc.wantXY {
+				t.Fatalf("xy-VSFilter comparison observation = %t, want %t", xyCompared, tc.wantXY)
+			}
+		})
 	}
 }

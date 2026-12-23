@@ -42,21 +42,25 @@ func (server *Server) completion(ctx context.Context, raw jsontext.Value) ([]com
 	if err != nil {
 		return nil, err
 	}
-	for _, dialogue := range doc.view.Dialogues {
+	state, err := server.stateFor(ctx, doc)
+	if err != nil {
+		return nil, err
+	}
+	for _, dialogue := range state.view.Dialogues {
 		if field, ok := dialogue.Field("style"); ok && offset >= field.Start && offset <= field.End {
-			return server.styleCompletions(doc, field, offset), ctx.Err()
+			return server.styleCompletions(doc, state, field, offset), ctx.Err()
 		}
 		if offset < dialogue.TextStart || offset > dialogue.TextStart+len(dialogue.Text) {
 			continue
 		}
-		if items, ok := server.completeDialogue(doc, dialogue.Text, dialogue.TextStart, offset, 0); ok {
+		if items, ok := server.completeDialogue(doc, state, dialogue.Text, dialogue.TextStart, offset, 0); ok {
 			return items, ctx.Err()
 		}
 	}
 	return items, ctx.Err()
 }
 
-func (server *Server) completeDialogue(doc document, source string, base, offset, depth int) ([]completionItem, bool) {
+func (server *Server) completeDialogue(doc document, state *documentState, source string, base, offset, depth int) ([]completionItem, bool) {
 	if depth > 8 {
 		return nil, false
 	}
@@ -72,7 +76,7 @@ func (server *Server) completeDialogue(doc document, source string, base, offset
 			resolved := server.settings.Options.Targets.Primary.Resolve(*expr, source)
 			if resolved.Name == "t" && expr.Parenthesized && offset >= base+expr.ContentSpan.Start && offset <= base+expr.ContentSpan.End {
 				inner := "{" + source[expr.ContentSpan.Start:expr.ContentSpan.End] + "}"
-				if items, ok := server.completeDialogue(doc, inner, base+expr.ContentSpan.Start-1, offset, depth+1); ok {
+				if items, ok := server.completeDialogue(doc, state, inner, base+expr.ContentSpan.Start-1, offset, depth+1); ok {
 					return items, true
 				}
 			}
@@ -81,7 +85,7 @@ func (server *Server) completeDialogue(doc document, source string, base, offset
 			}
 			prefix := source[expr.HeadSpan.Start : offset-base]
 			if resolved.Name == "r" && resolved.Status == renderer.Matched && strings.HasPrefix(prefix, "r") {
-				return server.styleNameCompletions(doc, prefix[1:], base+expr.HeadSpan.Start+1, offset), true
+				return server.styleNameCompletions(doc, state, prefix[1:], base+expr.HeadSpan.Start+1, offset), true
 			}
 			return server.tagCompletions(doc, prefix, base+expr.HeadSpan.Start, offset), true
 		}
@@ -152,16 +156,16 @@ func (server *Server) tagCompletions(doc document, prefix string, start, end int
 	return items
 }
 
-func (server *Server) styleCompletions(doc document, field renderer.EventField, offset int) []completionItem {
-	return server.styleNameCompletions(doc, strings.TrimSpace(doc.text[field.Start:offset]), field.Start, offset)
+func (server *Server) styleCompletions(doc document, state *documentState, field renderer.EventField, offset int) []completionItem {
+	return server.styleNameCompletions(doc, state, strings.TrimSpace(doc.text[field.Start:offset]), field.Start, offset)
 }
 
-func (server *Server) styleNameCompletions(doc document, prefix string, start, offset int) []completionItem {
+func (server *Server) styleNameCompletions(doc document, state *documentState, prefix string, start, offset int) []completionItem {
 	rangeValue, err := doc.index.Range(start, offset)
 	if err != nil {
 		return []completionItem{}
 	}
-	definitions := server.indexSymbols(doc).definitions
+	definitions := server.indexSymbols(doc, state).definitions
 	items := []completionItem{}
 	for _, name := range slices.Sorted(maps.Keys(definitions)) {
 		if len(definitions[name]) != 1 || !strings.HasPrefix(name, prefix) {

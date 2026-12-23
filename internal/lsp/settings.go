@@ -71,15 +71,7 @@ func rendererTargets(names []string) (lint.AnalysisTargets, error) {
 		}
 		profiles = append(profiles, profile)
 	}
-	targets := lint.AnalysisTargets{Primary: profiles[0], Compatibility: slices.Clone(profiles[1:])}
-	sorted := targets.Profiles()
-	targets.Compatibility = nil
-	for _, profile := range sorted {
-		if profile != targets.Primary {
-			targets.Compatibility = append(targets.Compatibility, profile)
-		}
-	}
-	return targets, nil
+	return lint.NewAnalysisTargets(profiles), nil
 }
 
 func configuredProfile(name string) (renderer.Profile, error) {

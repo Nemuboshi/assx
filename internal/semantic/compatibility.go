@@ -43,6 +43,64 @@ type CompatibilityFinding struct {
 	Left, Right *Interpretation
 	Detail      string
 	Citations   []string
+	detail      compatibilityDetail
+}
+
+type detailSpan struct {
+	offset int
+	width  int
+	span   ass.ConcreteSpan
+}
+
+type compatibilityDetail struct {
+	rendered string
+	spans    []detailSpan
+}
+
+type detailBuilder struct {
+	strings.Builder
+	spans []detailSpan
+}
+
+func detailText(text string) compatibilityDetail {
+	return compatibilityDetail{rendered: text}
+}
+
+func (b *detailBuilder) span(span ass.ConcreteSpan) {
+	offset := b.Len()
+	fmt.Fprintf(&b.Builder, "[%d,%d)", span.Start, span.End)
+	b.spans = append(b.spans, detailSpan{offset: offset, width: b.Len() - offset, span: span})
+}
+
+func (b *detailBuilder) finish() compatibilityDetail {
+	return compatibilityDetail{rendered: b.String(), spans: b.spans}
+}
+
+func (d compatibilityDetail) String() string {
+	if len(d.spans) == 0 {
+		return d.rendered
+	}
+	var out strings.Builder
+	at := 0
+	for _, span := range d.spans {
+		out.WriteString(d.rendered[at:span.offset])
+		fmt.Fprintf(&out, "[%d,%d)", span.span.Start, span.span.End)
+		at = span.offset + span.width
+	}
+	out.WriteString(d.rendered[at:])
+	return out.String()
+}
+
+func (d compatibilityDetail) shifted(offset int) compatibilityDetail {
+	if len(d.spans) == 0 {
+		return d
+	}
+	spans := slices.Clone(d.spans)
+	for i := range spans {
+		spans[i].span.Start += offset
+		spans[i].span.End += offset
+	}
+	return compatibilityDetail{rendered: d.rendered, spans: spans}
 }
 
 // ComparisonMode controls one comparison pass.
@@ -149,9 +207,6 @@ func observePrepared(prepared *PreparedDialogue, options EvaluationOptions) map[
 		observation := out[span]
 		indexSpans = append(indexSpans, span)
 		event.Slots = slices.Clone(event.Slots)
-		// Nested operations have their own source-aligned observations;
-		// retaining recursive child views would duplicate the same subtree.
-		event.Tag.Children = nil
 		observation.Event = event
 		observation.ActiveStyle = state.ActiveStyle()
 		var owners map[string]ass.ConcreteSpan
@@ -174,7 +229,7 @@ func compareInterpretations(span ass.ConcreteSpan, a, b *Interpretation, lintOnl
 	var out []CompatibilityFinding
 	// Lint emits no equivalent observation; skip its detail string too.
 	drops := func(status CompatibilityStatus) bool { return lintOnly && status == CompatibilityEquivalent }
-	add := func(dimension string, status CompatibilityStatus, detail string, citations ...string) {
+	add := func(dimension string, status CompatibilityStatus, detail compatibilityDetail, citations ...string) {
 		if out == nil {
 			out = make([]CompatibilityFinding, 0, 4)
 		}
@@ -182,10 +237,10 @@ func compareInterpretations(span ass.ConcreteSpan, a, b *Interpretation, lintOnl
 		sources = slices.DeleteFunc(sources, func(s string) bool { return s == "" })
 		slices.Sort(sources)
 		sources = slices.Compact(sources)
-		out = append(out, CompatibilityFinding{Source: span, Dimension: dimension, Status: status, Left: a, Right: b, Detail: detail, Citations: sources})
+		out = append(out, CompatibilityFinding{Source: span, Dimension: dimension, Status: status, Left: a, Right: b, Detail: detail.rendered, Citations: sources, detail: detail})
 	}
 	if !a.Present || !b.Present {
-		add("dispatch", CompatibilityUnresolved, "This source span is visited by only one independently interpreted operation stream.")
+		add("dispatch", CompatibilityUnresolved, detailText("This source span is visited by only one independently interpreted operation stream."))
 		return out
 	}
 	ar, br := a.Resolution, b.Resolution
@@ -200,7 +255,7 @@ func compareInterpretations(span ass.ConcreteSpan, a, b *Interpretation, lintOnl
 	}
 	if !drops(dispatch) {
 		dispatchSources := []string{dispatchCitation(a.Profile), dispatchCitation(b.Profile)}
-		add("dispatch", dispatch, fmt.Sprintf("%s selects %s; %s selects %s.", a.Profile.Kind(), dispatchDescription(ar), b.Profile.Kind(), dispatchDescription(br)), dispatchSources...)
+		add("dispatch", dispatch, detailText(fmt.Sprintf("%s selects %s; %s selects %s.", a.Profile.Kind(), dispatchDescription(ar), b.Profile.Kind(), dispatchDescription(br))), dispatchSources...)
 	}
 	if dispatch == CompatibilityUnresolved || dispatch == CompatibilityIgnored {
 		return out
@@ -215,7 +270,13 @@ func compareInterpretations(span ass.ConcreteSpan, a, b *Interpretation, lintOnl
 		args = CompatibilityDivergent
 	}
 	if !drops(args) {
-		add("arguments", args, fmt.Sprintf("%s resolves %s; %s resolves %s.", a.Profile.Kind(), argumentDescription(ar), b.Profile.Kind(), argumentDescription(br)), ar.Citation, br.Citation)
+		var detail detailBuilder
+		fmt.Fprintf(&detail.Builder, "%s resolves ", a.Profile.Kind())
+		writeArgumentDescription(&detail, ar)
+		fmt.Fprintf(&detail.Builder, "; %s resolves ", b.Profile.Kind())
+		writeArgumentDescription(&detail, br)
+		detail.WriteString(".")
+		add("arguments", args, detail.finish(), ar.Citation, br.Citation)
 	}
 	signature := CompatibilityUnresolved
 	if verifiedSignature(ar.Signature) && verifiedSignature(br.Signature) {
@@ -227,7 +288,7 @@ func compareInterpretations(span ass.ConcreteSpan, a, b *Interpretation, lintOnl
 		}
 	}
 	if !drops(signature) {
-		add("signature", signature, fmt.Sprintf("%s: %s; %s: %s.", a.Profile.Kind(), signatureDescription(ar.Signature), b.Profile.Kind(), signatureDescription(br.Signature)), ar.Citation, br.Citation)
+		add("signature", signature, detailText(fmt.Sprintf("%s: %s; %s: %s.", a.Profile.Kind(), signatureDescription(ar.Signature), b.Profile.Kind(), signatureDescription(br.Signature))), ar.Citation, br.Citation)
 	}
 	ae, be := a.Event, b.Event
 	// Application and ownership are observations, not broader proof. Require
@@ -241,7 +302,7 @@ func compareInterpretations(span ass.ConcreteSpan, a, b *Interpretation, lintOnl
 		}
 	}
 	if !drops(application) {
-		add("application", application, fmt.Sprintf("%s: applied=%t, ignored=%t; %s: applied=%t, ignored=%t.", a.Profile.Kind(), ae.Applied, ae.Ignored, b.Profile.Kind(), be.Applied, be.Ignored), ar.Citation, br.Citation)
+		add("application", application, detailText(fmt.Sprintf("%s: applied=%t, ignored=%t; %s: applied=%t, ignored=%t.", a.Profile.Kind(), ae.Applied, ae.Ignored, b.Profile.Kind(), be.Applied, be.Ignored)), ar.Citation, br.Citation)
 	}
 	if ae.Policy == spec.FirstWins || be.Policy == spec.FirstWins {
 		ownership := CompatibilityUnresolved
@@ -252,7 +313,13 @@ func compareInterpretations(span ass.ConcreteSpan, a, b *Interpretation, lintOnl
 			}
 		}
 		if !drops(ownership) {
-			add("ownership", ownership, fmt.Sprintf("%s owners: %s; %s owners: %s.", a.Profile.Kind(), ownersDescription(a.Owners), b.Profile.Kind(), ownersDescription(b.Owners)), ar.Citation, br.Citation)
+			var detail detailBuilder
+			fmt.Fprintf(&detail.Builder, "%s owners: ", a.Profile.Kind())
+			writeOwnersDescription(&detail, a.Owners)
+			fmt.Fprintf(&detail.Builder, "; %s owners: ", b.Profile.Kind())
+			writeOwnersDescription(&detail, b.Owners)
+			detail.WriteString(".")
+			add("ownership", ownership, detail.finish(), ar.Citation, br.Citation)
 		}
 	}
 	if ar.Name == br.Name && ar.Status == renderer.Matched && br.Status == renderer.Matched {
@@ -268,7 +335,7 @@ func compareInterpretations(span ass.ConcreteSpan, a, b *Interpretation, lintOnl
 			if drops(status) {
 				continue
 			}
-			add("behavior/"+scenario, status, fmt.Sprintf("%s: %s; %s: %s.", a.Profile.Kind(), behaviorDescription(av), b.Profile.Kind(), behaviorDescription(bv)), av.Citation, bv.Citation)
+			add("behavior/"+scenario, status, detailText(fmt.Sprintf("%s: %s; %s: %s.", a.Profile.Kind(), behaviorDescription(av), b.Profile.Kind(), behaviorDescription(bv))), av.Citation, bv.Citation)
 		}
 	}
 	// Identical tracked slots are insufficient evidence for pixel identity:
@@ -290,7 +357,7 @@ func compareInterpretations(span ass.ConcreteSpan, a, b *Interpretation, lintOnl
 		}
 	}
 	if !drops(stateStatus) {
-		add("state", stateStatus, fmt.Sprintf("%s: %s, active Style %q; %s: %s, active Style %q. Tracked state alone cannot prove rendering compatibility.", a.Profile.Kind(), stateDescription(ae), a.ActiveStyle, b.Profile.Kind(), stateDescription(be), b.ActiveStyle))
+		add("state", stateStatus, detailText(fmt.Sprintf("%s: %s, active Style %q; %s: %s, active Style %q. Tracked state alone cannot prove rendering compatibility.", a.Profile.Kind(), stateDescription(ae), a.ActiveStyle, b.Profile.Kind(), stateDescription(be), b.ActiveStyle)))
 	}
 	return out
 }
@@ -368,21 +435,24 @@ func sameOwners(a, b map[string]ass.ConcreteSpan) bool {
 	}
 	return true
 }
-func ownersDescription(owners map[string]ass.ConcreteSpan) string {
+func writeOwnersDescription(detail *detailBuilder, owners map[string]ass.ConcreteSpan) {
 	keys := make([]string, 0, len(owners))
 	for key := range owners {
 		keys = append(keys, key)
 	}
 	slices.Sort(keys)
-	parts := make([]string, 0, len(keys))
-	for _, key := range keys {
-		span := owners[key]
-		parts = append(parts, fmt.Sprintf("%s=[%d,%d)", key, span.Start, span.End))
+	if len(keys) == 0 {
+		detail.WriteString("none proven")
+		return
 	}
-	if len(parts) == 0 {
-		return "none proven"
+	for i, key := range keys {
+		if i > 0 {
+			detail.WriteString(", ")
+		}
+		detail.WriteString(key)
+		detail.WriteString("=")
+		detail.span(owners[key])
 	}
-	return strings.Join(parts, ", ")
 }
 func dispatchDescription(r renderer.Result) string {
 	statuses := [...]string{"unknown name", "matched", "build-conditional", "disabled", "ignored"}
@@ -399,12 +469,15 @@ func dispatchDescription(r renderer.Result) string {
 	}
 	return detail
 }
-func argumentDescription(r renderer.Result) string {
-	parts := make([]string, 0, len(r.Args))
-	for _, arg := range r.Args {
-		parts = append(parts, fmt.Sprintf("%q at [%d,%d)", arg.Raw, arg.Span.Start, arg.Span.End))
+func writeArgumentDescription(detail *detailBuilder, r renderer.Result) {
+	fmt.Fprintf(&detail.Builder, "%d argument(s): ", len(r.Args))
+	for i, arg := range r.Args {
+		if i > 0 {
+			detail.WriteString(", ")
+		}
+		fmt.Fprintf(&detail.Builder, "%q at ", arg.Raw)
+		detail.span(arg.Span)
 	}
-	return fmt.Sprintf("%d argument(s): %s", len(parts), strings.Join(parts, ", "))
 }
 func signatureDescription(s renderer.SignatureStatus) string {
 	return [...]string{"unresolved argument shape", "verified acceptance", "inferred acceptance (unresolved)", "verified rejection"}[s]

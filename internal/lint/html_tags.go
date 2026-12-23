@@ -120,10 +120,7 @@ func revokeCombinedHTMLChanges(doc renderer.Document, diagnostics []Diagnostic, 
 	var keptSelected []FixEditProof
 	for _, index := range candidates {
 		if _, changed := changedLines[diagnostics[index].Line]; changed {
-			diagnostics[index].FixSafety = ""
-			diagnostics[index].Edits = nil
-			diagnostics[index].FixProof = nil
-			diagnostics[index].FixProofRef = 0
+			diagnostics[index].RevokeFix()
 			continue
 		}
 		keptCandidates = append(keptCandidates, index)

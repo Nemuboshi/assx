@@ -161,20 +161,13 @@ func Discover(ctx context.Context, source ass.Parsed, targets AnalysisTargets, p
 			session.findings = append(session.findings, pending)
 			continue
 		}
-		session.candidates = append(session.candidates, cloneDiagnostic(diagnostic))
+		session.candidates = append(session.candidates, diagnostic.Clone())
 		session.candidateOf = append(session.candidateOf, index)
 		pending := diagnostic
-		clearPendingFix(&pending)
+		pending.RevokeFix()
 		session.findings = append(session.findings, pending)
 	}
 	return session, nil
-}
-
-func clearPendingFix(diagnostic *Diagnostic) {
-	diagnostic.FixSafety = ""
-	diagnostic.FixProof = nil
-	diagnostic.FixProofRef = 0
-	diagnostic.Edits = nil
 }
 
 // PrimaryView returns the primary renderer view this session analyzed.
@@ -186,7 +179,7 @@ func (s *Session) Findings() []PendingFinding {
 	out := make([]PendingFinding, len(s.findings))
 	candidate := 0
 	for i := range s.findings {
-		finding := PendingFinding{Diagnostic: cloneDiagnostic(s.findings[i])}
+		finding := PendingFinding{Diagnostic: s.findings[i].Clone()}
 		if candidate < len(s.candidateOf) && s.candidateOf[candidate] == i {
 			finding.Candidate = CandidateID{session: s.id, ordinal: candidate}
 			finding.HasFixCandidate = true
@@ -210,9 +203,30 @@ func (s *Session) ProveFixes(ctx context.Context, handles []CandidateID) ([]Diag
 	}
 	batch := make([]Diagnostic, len(ordinals))
 	for i, ordinal := range ordinals {
-		batch[i] = cloneDiagnostic(s.candidates[ordinal])
+		batch[i] = s.candidates[ordinal].Clone()
 	}
 	return proveSafeFixesBatchContext(ctx, s.primary.Document, batch, s.targets.Profiles(), s.proof)
+}
+
+// Diagnostics proves every candidate as one batch and returns the pending
+// findings with each proved diagnostic merged into its report slot.
+func (s *Session) Diagnostics(ctx context.Context) ([]Diagnostic, error) {
+	handles := make([]CandidateID, len(s.candidates))
+	for ordinal := range s.candidates {
+		handles[ordinal] = CandidateID{session: s.id, ordinal: ordinal}
+	}
+	proved, err := s.ProveFixes(ctx, handles)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Diagnostic, len(s.findings))
+	for i := range s.findings {
+		out[i] = s.findings[i].Clone()
+	}
+	for ordinal, index := range s.candidateOf {
+		out[index] = proved[ordinal]
+	}
+	return out, nil
 }
 
 // ReleaseProofCache drops the prepared before-side proof work after a request.
@@ -278,15 +292,4 @@ func (s *Session) authorize(diagnostics []Diagnostic) error {
 		pool[key]--
 	}
 	return nil
-}
-
-func cloneDiagnostic(diagnostic Diagnostic) Diagnostic {
-	out := diagnostic
-	out.Sources = slices.Clone(diagnostic.Sources)
-	out.Edits = slices.Clone(diagnostic.Edits)
-	if diagnostic.SourceSpan != nil {
-		span := *diagnostic.SourceSpan
-		out.SourceSpan = &span
-	}
-	return out
 }

@@ -230,6 +230,26 @@ func TestSessionSeverityOverrideAndResultCopies(t *testing.T) {
 	}
 }
 
+func TestSessionFindingsDoNotAliasRenderers(t *testing.T) {
+	session := discoverTestSession(t, defaultDocument(perftest.StyleEdit(t)), nil)
+	findings := session.Findings()
+	index := -1
+	for i, finding := range findings {
+		if len(finding.Diagnostic.Renderers) != 0 {
+			index = i
+			break
+		}
+	}
+	if index < 0 {
+		t.Fatal("no finding carries renderer observations")
+	}
+	want := findings[index].Diagnostic.Renderers[0]
+	findings[index].Diagnostic.Renderers[0].Status = Status("mutated")
+	if got := session.Findings()[index].Diagnostic.Renderers[0]; got != want {
+		t.Fatalf("Findings aliases session state: got %#v, want %#v", got, want)
+	}
+}
+
 func TestSessionRejectsInvalidPolicy(t *testing.T) {
 	for _, test := range []struct {
 		name   string

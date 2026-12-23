@@ -139,24 +139,12 @@ func (r *Result) ProveFixes(ctx context.Context, ids []FindingID) ([]lint.Diagno
 // findings. The output equals the eager analysis of the same snapshot,
 // targets, and policy.
 func (r *Result) Diagnostics(ctx context.Context) ([]lint.Diagnostic, error) {
-	handles, err := r.handles(nil)
-	if err != nil {
-		return nil, err
-	}
-	authorized, err := r.session.ProveFixes(ctx, handles)
+	out, err := r.session.Diagnostics(ctx)
 	r.session.ReleaseProofCache()
 	if err != nil {
 		return nil, err
 	}
-	out := slices.Clone(r.findings)
-	for k, diagnostic := range authorized {
-		out[r.candidateOrdinals[k]].Diagnostic = diagnostic
-	}
-	diagnostics := make([]lint.Diagnostic, len(out))
-	for i, finding := range out {
-		diagnostics[i] = finding.Diagnostic
-	}
-	return cloneReturnedDiagnostics(diagnostics), nil
+	return cloneReturnedDiagnostics(out), nil
 }
 
 // handles maps finding IDs to session candidate handles. A nil ids list

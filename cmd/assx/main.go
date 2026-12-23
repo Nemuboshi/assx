@@ -20,7 +20,6 @@ import (
 
 	"assx/internal/analysis"
 	"assx/internal/ass"
-	"assx/internal/ass/renderer"
 	"assx/internal/lint"
 	"assx/internal/lintreport"
 	"assx/internal/lsp"
@@ -139,11 +138,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 		progress.stop()
 		_, _ = fmt.Fprintln(stderr, err)
 		return 2
-	}
-	// A CLI target selection is always explicit. Keep an empty compatibility
-	// set non-nil so it never reads as the default-target sentinel.
-	if targets.Compatibility == nil {
-		targets.Compatibility = []renderer.Profile{}
 	}
 	options := analysis.Options{Targets: targets}
 	ctx := context.Background()

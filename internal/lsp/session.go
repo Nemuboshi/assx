@@ -43,6 +43,7 @@ const (
 
 type Server struct {
 	documents          Documents
+	states             map[string]*documentState
 	state              serverState
 	warnings           int
 	settings           settings
@@ -365,6 +366,7 @@ func (server *Server) notify(ctx context.Context, output io.Writer, message requ
 		}
 		_, _, exists := server.documents.Snapshot(params.TextDocument.URI)
 		server.documents.Close(params.TextDocument.URI)
+		delete(server.states, params.TextDocument.URI)
 		if exists {
 			return server.publish(ctx, output, params.TextDocument.URI)
 		}

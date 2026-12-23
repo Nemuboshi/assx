@@ -1,13 +1,14 @@
 package lsp
 
 import (
-	"assx/internal/ass/renderer"
+	"context"
 	"fmt"
 	"net/url"
 	"unicode/utf16"
 	"unicode/utf8"
 
 	"assx/internal/ass"
+	"assx/internal/ass/renderer"
 	"assx/internal/sourcepos"
 )
 
@@ -18,20 +19,43 @@ type Change struct {
 }
 
 type document struct {
+	uri     string
 	text    string
 	version int
 	index   sourcepos.Index
 	parsed  ass.Parsed
-	view    renderer.Document
 }
 
-func newDocument(text string, version int) (document, error) {
+type documentState struct {
+	version            int
+	settingsGeneration int
+	view               renderer.View
+	index              *symbolIndex
+}
+
+func (server *Server) stateFor(ctx context.Context, doc document) (*documentState, error) {
+	if server.states == nil {
+		server.states = make(map[string]*documentState)
+	}
+	if state := server.states[doc.uri]; state != nil && state.version == doc.version && state.settingsGeneration == server.settingsGeneration {
+		return state, nil
+	}
+	view, err := server.settings.Options.Targets.Primary.View(ctx, doc.parsed)
+	if err != nil {
+		return nil, err
+	}
+	state := &documentState{version: doc.version, settingsGeneration: server.settingsGeneration, view: view}
+	server.states[doc.uri] = state
+	return state, nil
+}
+
+func newDocument(uri, text string, version int) (document, error) {
 	index, err := sourcepos.New(text)
 	if err != nil {
 		return document{}, err
 	}
 	parsed := ass.ParseSource(text)
-	return document{text: text, version: version, index: index, parsed: parsed, view: renderer.DefaultDocument(parsed)}, nil
+	return document{uri: uri, text: text, version: version, index: index, parsed: parsed}, nil
 }
 
 // Documents keeps current, unsaved text. A session owns its store.
@@ -54,7 +78,7 @@ func (store *Documents) Open(uri string, version int, text string) error {
 	if _, exists := store.items[uri]; exists {
 		return fmt.Errorf("document %q is already open", uri)
 	}
-	current, err := newDocument(text, version)
+	current, err := newDocument(uri, text, version)
 	if err != nil {
 		return err
 	}
@@ -100,7 +124,7 @@ func (store *Documents) Change(uri string, version int, changes []Change) error 
 		}
 	}
 	parsed := ass.ParseSource(text)
-	store.items[uri] = document{text: text, version: version, index: index, parsed: parsed, view: renderer.DefaultDocument(parsed)}
+	store.items[uri] = document{uri: uri, text: text, version: version, index: index, parsed: parsed}
 	return nil
 }
 

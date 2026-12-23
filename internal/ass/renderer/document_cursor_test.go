@@ -1,6 +1,7 @@
 package renderer
 
 import (
+	"slices"
 	"testing"
 
 	"assx/internal/ass"
@@ -38,5 +39,67 @@ func TestRecordKeyKeepsExactAndLowerForms(t *testing.T) {
 	key, exact, ok = recordKey(tree.Lines[1])
 	if !ok || key != "format" || exact != "Format " {
 		t.Fatalf("indented record key = %q, %q, %t", key, exact, ok)
+	}
+}
+
+func TestRecordPartitionRulesKeepPassChoices(t *testing.T) {
+	libass, err := Standard(Libass)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name               string
+		source             string
+		defaultFormat      []string
+		layoutColumns      []string
+		layoutKnown        bool
+		defaultHasDialogue bool
+	}{
+		{
+			name:               "format keyword case",
+			source:             "[Script Info]\nScriptType: v4.00+\n[Events]\nformat: Layer, Text\nDialogue: 0,hello\n",
+			defaultFormat:      []string{"layer", "text"},
+			layoutColumns:      assEventColumns,
+			layoutKnown:        true,
+			defaultHasDialogue: true,
+		},
+		{
+			name:               "actor alias",
+			source:             "[Script Info]\nScriptType: v4.00+\n[Events]\nFormat: Layer, Actor, Text\nDialogue: 0,Speaker,hello\n",
+			defaultFormat:      []string{"layer", "actor", "text"},
+			layoutColumns:      []string{"layer", "name", "text"},
+			layoutKnown:        true,
+			defaultHasDialogue: true,
+		},
+		{
+			name:               "script type gate",
+			source:             "[Script Info]\n[Events]\nFormat: Layer, Text\nDialogue: 0,hello\n",
+			defaultFormat:      []string{"layer", "text"},
+			layoutColumns:      []string{"layer", "text"},
+			layoutKnown:        false,
+			defaultHasDialogue: true,
+		},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			source := ass.ParseSource(tt.source)
+			doc := DefaultDocument(source)
+			if !slices.Equal(doc.EventFormat, tt.defaultFormat) {
+				t.Fatalf("default event format = %v, want %v", doc.EventFormat, tt.defaultFormat)
+			}
+			if (len(doc.Dialogues) > 0) != tt.defaultHasDialogue {
+				t.Fatalf("default dialogues = %d, want present=%t", len(doc.Dialogues), tt.defaultHasDialogue)
+			}
+			layouts := libass.ResolveDocumentLayouts(source.Concrete)
+			if len(layouts) != 1 {
+				t.Fatalf("libass layouts = %d, want 1", len(layouts))
+			}
+			if !slices.Equal(layouts[0].Columns, tt.layoutColumns) {
+				t.Fatalf("libass columns = %v, want %v", layouts[0].Columns, tt.layoutColumns)
+			}
+			if layouts[0].Known != tt.layoutKnown {
+				t.Fatalf("libass known = %t, want %t", layouts[0].Known, tt.layoutKnown)
+			}
+		})
 	}
 }

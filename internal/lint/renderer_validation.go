@@ -92,7 +92,7 @@ func analyzeResolvedDialogue(dialogue renderer.Dialogue, profile renderer.Profil
 		if strings.TrimSpace(node.Block.Content) == "" {
 			rule := ruleFor(IssueEmptyOverrideBlock)
 			analyzer.diagnostics = append(analyzer.diagnostics, Diagnostic{
-				Condition: rule.Condition, Severity: rule.Severity, Title: rule.Title,
+				Condition: rule.Condition, Title: rule.Title,
 				Description: rule.Description, Fix: rule.Fix,
 				Line: dialogue.Line, Column: node.Block.Span.Start + 1,
 				FixSafety: rule.FixSafety, Edits: []TextEdit{{Start: dialogue.TextStart + node.Block.Span.Start, End: dialogue.TextStart + node.Block.Span.End}},
@@ -305,7 +305,7 @@ func (d *resolvedDrawingCollector) flush() {
 	rule := ruleFor(IssueMalformedDrawing)
 	for _, problem := range ass.ParseDrawing(d.fragments).Issues {
 		d.findings = append(d.findings, Diagnostic{
-			Condition: rule.Condition, Severity: rule.Severity, Title: rule.Title,
+			Condition: rule.Condition, Title: rule.Title,
 			Description: rule.Description, Fix: rule.Fix,
 			Line: d.dialogue.Line, Column: problem.Start + 1,
 			Detail: problem.Detail, Sources: rule.Sources,

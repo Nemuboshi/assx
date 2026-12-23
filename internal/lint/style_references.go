@@ -59,7 +59,7 @@ func analyzeStyleReferences(doc renderer.Document, profile renderer.Profile) []D
 func undefinedStyleDiagnostic(line, column int, tag, field, detail string, span ass.ConcreteSpan) Diagnostic {
 	rule := ruleFor(IssueUndefinedStyle)
 	return Diagnostic{
-		Condition: rule.Condition, Severity: rule.Severity, Title: rule.Title, Description: rule.Description,
+		Condition: rule.Condition, Title: rule.Title, Description: rule.Description,
 		Fix: rule.Fix, Line: line, Column: column, Tag: tag, Field: field,
 		Detail: detail, Sources: rule.Sources, SourceSpan: &span,
 	}
